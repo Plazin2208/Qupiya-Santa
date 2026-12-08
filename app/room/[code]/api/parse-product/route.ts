@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+function getSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) {
+    return null;
+  }
+  return createClient(url, key);
+}
 
 function detectMarketplace(url: string): string {
   const lower = url.toLowerCase();
@@ -23,21 +27,23 @@ export async function POST(req: Request) {
 
     const cleanUrl = url.trim();
     const cacheKey = cleanUrl.slice(0, 250);
+    const supabase = getSupabaseClient();
 
-    // 1. Проверяем кэш в базе
-    const { data: cached } = await supabase
-      .from('product_cache')
-      .select('*')
-      .eq('cache_key', cacheKey)
-      .maybeSingle();
+    if (supabase) {
+      const { data: cached } = await supabase
+        .from('product_cache')
+        .select('*')
+        .eq('cache_key', cacheKey)
+        .maybeSingle();
 
-    if (cached) {
-      return NextResponse.json({
-        title: cached.title,
-        image_url: cached.image_url,
-        price_kzt: cached.price_kzt,
-        marketplace: cached.marketplace,
-      });
+      if (cached) {
+        return NextResponse.json({
+          title: cached.title,
+          image_url: cached.image_url,
+          price_kzt: cached.price_kzt,
+          marketplace: cached.marketplace,
+        });
+      }
     }
 
     const marketplace = detectMarketplace(cleanUrl);
@@ -45,7 +51,6 @@ export async function POST(req: Request) {
     let imageUrl: string | null = null;
     let priceKzt: number | null = null;
 
-    // 2. Пробуем вытащить OpenGraph / мета-теги страницы
     try {
       const response = await fetch(cleanUrl, {
         headers: {
@@ -83,10 +88,9 @@ export async function POST(req: Request) {
         priceKzt = parseInt(priceMatch[1], 10);
       }
     } catch {
-      // Если маркетплейс заблокировал прямой запрос — используем запасной разбор из URL
+      // Fallback to URL slug
     }
 
-    // Запасной вариант, если название не спарсилось из HTML
     if (!title) {
       try {
         const u = new URL(cleanUrl);
@@ -102,14 +106,15 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Сохраняем в product_cache
-    await supabase.from('product_cache').upsert({
-      cache_key: cacheKey,
-      marketplace,
-      title,
-      image_url: imageUrl,
-      price_kzt: priceKzt,
-    });
+    if (supabase) {
+      await supabase.from('product_cache').upsert({
+        cache_key: cacheKey,
+        marketplace,
+        title,
+        image_url: imageUrl,
+        price_kzt: priceKzt,
+      });
+    }
 
     return NextResponse.json({
       title,
