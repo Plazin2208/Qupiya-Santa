@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import React, { Suspense } from 'react';
 import { Manrope } from 'next/font/google';
 import './globals.css';
 import BottomNav from '../components/BottomNav';
@@ -14,6 +15,10 @@ const manrope = Manrope({
 export const metadata: Metadata = {
   title: 'Qupiya Santa — Құпия Санта • Secret Santa',
   description: 'Уютный Тайный Санта для онлайн-игр и офлайн-круга',
+  icons: {
+    icon: '/logo.jpg',
+    apple: '/logo.jpg',
+  },
 };
 
 export default function RootLayout({
@@ -28,7 +33,9 @@ export default function RootLayout({
           <FestiveDecor />
           <QupiyaHeader />
           <div className="relative z-10">{children}</div>
-          <BottomNav />
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
         </LanguageProvider>
       </body>
     </html>
