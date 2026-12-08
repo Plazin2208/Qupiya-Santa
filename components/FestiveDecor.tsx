@@ -1,60 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-
-function useCleanSticker(src: string) {
-  const [cleanUrl, setCleanUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = src;
-
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        ctx.drawImage(img, 0, 0);
-        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imageData.data;
-
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-
-          const isNeutralGrayOrWhite =
-            Math.abs(r - g) < 12 &&
-            Math.abs(g - b) < 12 &&
-            Math.abs(r - b) < 12 &&
-            r > 185;
-
-          if (isNeutralGrayOrWhite) {
-            data[i + 3] = 0;
-          }
-        }
-
-        ctx.putImageData(imageData, 0, 0);
-        setCleanUrl(canvas.toDataURL('image/png'));
-      } catch {
-        setCleanUrl(src);
-      }
-    };
-  }, [src]);
-
-  return cleanUrl;
-}
+import React from 'react';
 
 export default function FestiveDecor() {
-  const candy = useCleanSticker('/candy-cane.png');
-  const sock = useCleanSticker('/sock-right.png');
-  const cookie = useCleanSticker('/cookie.png');
-  const snowman = useCleanSticker('/snowman.png');
-
   return (
     <div
       aria-hidden="true"
@@ -67,37 +15,37 @@ export default function FestiveDecor() {
       <span className="animate-snow-1 absolute left-[74%] top-0 text-red-500/25 text-sm">❄</span>
       <span className="animate-snow-2 absolute left-[91%] top-0 text-amber-500/35 text-xs">❅</span>
 
-      {candy && (
-        <img
-          src={candy}
-          alt=""
-          className="animate-sway-slow fixed top-[58px] -left-1.5 md:top-20 md:left-6 w-9 h-9 md:w-20 md:h-20 max-w-none object-contain drop-shadow-sm"
-        />
-      )}
+      {/* Леденец */}
+      <img
+        src="/candy-cane.png"
+        alt=""
+        style={{ width: 44, height: 44 }}
+        className="animate-sway-slow fixed top-[60px] left-1 md:top-20 md:left-6 md:w-20 md:h-20 object-contain drop-shadow-sm"
+      />
 
-      {sock && (
-        <img
-          src={sock}
-          alt=""
-          className="animate-sway-reverse fixed top-[58px] -right-1.5 md:top-20 md:right-6 w-9 h-9 md:w-20 md:h-20 max-w-none object-contain drop-shadow-sm"
-        />
-      )}
+      {/* Носок */}
+      <img
+        src="/sock-right.png"
+        alt=""
+        style={{ width: 44, height: 44 }}
+        className="animate-sway-reverse fixed top-[60px] right-1 md:top-20 md:right-6 md:w-20 md:h-20 object-contain drop-shadow-sm"
+      />
 
-      {cookie && (
-        <img
-          src={cookie}
-          alt=""
-          className="fixed top-[52%] -right-2 md:top-auto md:bottom-24 md:right-8 w-10 h-10 md:w-24 md:h-24 max-w-none object-contain -rotate-12 drop-shadow-sm"
-        />
-      )}
+      {/* Имбирное печенье */}
+      <img
+        src="/cookie.png"
+        alt=""
+        style={{ width: 48, height: 48 }}
+        className="fixed top-[52%] right-1 md:top-auto md:bottom-24 md:right-8 md:w-24 md:h-24 object-contain -rotate-12 drop-shadow-sm"
+      />
 
-      {snowman && (
-        <img
-          src={snowman}
-          alt=""
-          className="fixed bottom-[86px] -left-1.5 md:bottom-24 md:left-8 w-10 h-10 md:w-24 md:h-24 max-w-none object-contain drop-shadow-sm"
-        />
-      )}
+      {/* Снеговик */}
+      <img
+        src="/snowman.png"
+        alt=""
+        style={{ width: 48, height: 48 }}
+        className="fixed bottom-[86px] left-1 md:bottom-24 md:left-8 md:w-24 md:h-24 object-contain drop-shadow-sm"
+      />
     </div>
   );
 }
