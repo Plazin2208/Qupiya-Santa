@@ -14,6 +14,8 @@ import {
   Send,
 } from 'lucide-react';
 import { supabase, getOrCreateDeviceToken } from '../../lib/supabase';
+import { syncAuthSessionWithUserProfile } from '../../lib/authSync';
+import AuthCard from '../../components/AuthCard';
 
 interface RoomSummary {
   id: string;
@@ -22,6 +24,20 @@ interface RoomSummary {
   status: string;
   gift_status: string;
   has_target: boolean;
+}
+
+interface ParticipantRow {
+  id: string;
+  room_id: string;
+  gift_status: string;
+  target_participant_id: string | null;
+}
+
+interface RoomRow {
+  id: string;
+  invite_code: string;
+  title: string;
+  status: string;
 }
 
 interface TelegramUserData {
@@ -34,6 +50,7 @@ interface TelegramUserData {
 export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [savedName, setSavedName] = useState(false);
   const [savingName, setSavingName] = useState(false);
@@ -49,7 +66,6 @@ export default function ProfilePage() {
   const loadProfile = useCallback(async () => {
     setLoading(true);
 
-    // Проверяем, запущено ли приложение внутри Telegram Mini App
     let detectedTgUser: TelegramUserData | null = null;
     if (typeof window !== 'undefined') {
       const tg = (window as any)?.Telegram?.WebApp;
@@ -63,14 +79,25 @@ export default function ProfilePage() {
       }
     }
 
+    const syncedUser = await syncAuthSessionWithUserProfile().catch(() => null);
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    setAuthEmail(authUser?.email ?? syncedUser?.email ?? null);
+
     const token = getOrCreateDeviceToken();
     setDeviceToken(token);
 
-    let { data: user } = await supabase
-      .from('users')
-      .select('*')
-      .eq('device_token', token)
-      .maybeSingle();
+    let user = syncedUser;
+
+    if (!user) {
+      const { data: byDevice } = await supabase
+        .from('users')
+        .select('*')
+        .eq('device_token', token)
+        .maybeSingle();
+      user = byDevice || null;
+    }
 
     if (!user && detectedTgUser) {
       const { data: byTg } = await supabase
@@ -101,18 +128,18 @@ export default function ProfilePage() {
         .select('id, room_id, gift_status, target_participant_id')
         .eq('user_id', user.id);
 
-      const parts = myParts || [];
+      const parts = (myParts as ParticipantRow[]) || [];
       if (parts.length > 0) {
-        const roomIds = Array.from(new Set(parts.map((p) => p.room_id)));
-        const partIds = parts.map((p) => p.id);
+        const roomIds = Array.from(new Set(parts.map((p: ParticipantRow) => p.room_id)));
+        const partIds = parts.map((p: ParticipantRow) => p.id);
 
         const [{ data: roomsData }, { data: wishesData }] = await Promise.all([
           supabase.from('rooms').select('id, invite_code, title, status').in('id', roomIds),
           supabase.from('wishlist_items').select('id').in('participant_id', partIds),
         ]);
 
-        const roomMap = new Map<string, { id: string; invite_code: string; title: string; status: string }>();
-        for (const r of roomsData || []) {
+        const roomMap = new Map<string, RoomRow>();
+        for (const r of (roomsData as RoomRow[]) || []) {
           roomMap.set(r.id, r);
         }
 
@@ -149,6 +176,16 @@ export default function ProfilePage() {
 
   useEffect(() => {
     loadProfile();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      loadProfile();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [loadProfile]);
 
   async function handleSaveName(e: React.FormEvent) {
@@ -245,11 +282,16 @@ export default function ProfilePage() {
           </div>
           <h1 className="text-2xl font-bold">Профиль</h1>
           <p className="text-xs text-neutral-500">
-            Имя по умолчанию, статус участия в комнатах и перенос доступа между устройствами.
+            Вход и регистрация, имя по умолчанию, участие в комнатах и перенос доступа.
           </p>
         </header>
 
-        {/* Статус Telegram Mini App */}
+        <AuthCard
+          currentEmail={authEmail}
+          currentDisplayName={displayName}
+          onAuthChanged={loadProfile}
+        />
+
         <section className="bg-white border border-neutral-200/80 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-[#1E6F50]/10 text-[#1E6F50] flex items-center justify-center shrink-0">
@@ -268,7 +310,6 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* Имя игрока */}
         <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-3">
           <h2 className="font-bold text-base">Имя отображения</h2>
           <p className="text-xs text-neutral-500">
@@ -295,7 +336,6 @@ export default function ProfilePage() {
           </form>
         </section>
 
-        {/* Статистика и активные игры */}
         <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-neutral-50 border border-neutral-200/70 rounded-xl p-3.5">
@@ -339,7 +379,6 @@ export default function ProfilePage() {
           )}
         </section>
 
-        {/* Резервный код устройства и перенос аккаунта */}
         <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
           <div className="flex items-center gap-2 font-bold text-base">
             <Smartphone className="w-4 h-4 text-neutral-600" />
