@@ -13,8 +13,8 @@ function useCleanSticker(src: string) {
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
@@ -67,39 +67,35 @@ export default function FestiveDecor() {
       <span className="animate-snow-1 absolute left-[74%] top-0 text-red-500/25 text-sm">❄</span>
       <span className="animate-snow-2 absolute left-[91%] top-0 text-amber-500/35 text-xs">❅</span>
 
-      {/* Верхний левый край: Леденец */}
       {candy && (
         <img
           src={candy}
           alt=""
-          className="animate-sway-slow fixed top-[58px] -left-1.5 md:top-20 md:left-6 w-9 h-9 md:w-20 md:h-20 object-contain drop-shadow-sm"
+          className="animate-sway-slow fixed top-[58px] -left-1.5 md:top-20 md:left-6 w-9 h-9 md:w-20 md:h-20 max-w-none object-contain drop-shadow-sm"
         />
       )}
 
-      {/* Верхний правый край: Носок */}
       {sock && (
         <img
           src={sock}
           alt=""
-          className="animate-sway-reverse fixed top-[58px] -right-1.5 md:top-20 md:right-6 w-9 h-9 md:w-20 md:h-20 object-contain drop-shadow-sm"
+          className="animate-sway-reverse fixed top-[58px] -right-1.5 md:top-20 md:right-6 w-9 h-9 md:w-20 md:h-20 max-w-none object-contain drop-shadow-sm"
         />
       )}
 
-      {/* Правый край: Имбирное печенье */}
       {cookie && (
         <img
           src={cookie}
           alt=""
-          className="fixed top-[52%] -right-2 md:top-auto md:bottom-24 md:right-8 w-10 h-10 md:w-24 md:h-24 object-contain -rotate-12 drop-shadow-sm"
+          className="fixed top-[52%] -right-2 md:top-auto md:bottom-24 md:right-8 w-10 h-10 md:w-24 md:h-24 max-w-none object-contain -rotate-12 drop-shadow-sm"
         />
       )}
 
-      {/* Нижний левый край: Снеговик */}
       {snowman && (
         <img
           src={snowman}
           alt=""
-          className="fixed bottom-[86px] -left-1.5 md:bottom-24 md:left-8 w-10 h-10 md:w-24 md:h-24 object-contain drop-shadow-sm"
+          className="fixed bottom-[86px] -left-1.5 md:bottom-24 md:left-8 w-10 h-10 md:w-24 md:h-24 max-w-none object-contain drop-shadow-sm"
         />
       )}
     </div>
