@@ -525,10 +525,7 @@ export default function RoomClient({ code }: { code: string }) {
     setEditingDate(false);
 
     try {
-      await supabase
-        .from('rooms')
-        .update({ exchange_date: isoValue })
-        .eq('id', room.id);
+      await supabase.from('rooms').update({ exchange_date: isoValue }).eq('id', room.id);
     } catch {
       // Игнорируем, если колонка ещё не создана в БД
     }
@@ -543,10 +540,7 @@ export default function RoomClient({ code }: { code: string }) {
     setSantasRevealed(nextState);
 
     try {
-      await supabase
-        .from('rooms')
-        .update({ santas_revealed: nextState })
-        .eq('id', room.id);
+      await supabase.from('rooms').update({ santas_revealed: nextState }).eq('id', room.id);
     } catch {
       // Игнорируем, если колонка santas_revealed ещё не добавлена в БД
     }
@@ -994,7 +988,7 @@ export default function RoomClient({ code }: { code: string }) {
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center text-xs font-semibold text-stone-500">
+      <main className="min-h-screen flex items-center justify-center text-xs md:text-sm font-semibold text-stone-500">
         Открываем праздничную комнату...
       </main>
     );
@@ -1032,8 +1026,7 @@ export default function RoomClient({ code }: { code: string }) {
   const budgetSummaryText = room.budget_kzt
     ? `${room.budget_kzt.toLocaleString('ru-RU')} ₸`
     : t('noBudget');
-  const statusSummaryText =
-    room.status === 'drawn' ? t('statusDrawn') : t('statusLobby');
+  const statusSummaryText = room.status === 'drawn' ? t('statusDrawn') : t('statusLobby');
 
   async function handleShareSummaryCard() {
     if (!room) return;
@@ -1118,8 +1111,8 @@ export default function RoomClient({ code }: { code: string }) {
     };
 
     return (
-      <main className="min-h-screen flex flex-col justify-between p-4">
-        <div className="max-w-md w-full mx-auto pt-4 space-y-5">
+      <main className="min-h-screen flex flex-col justify-between p-4 md:p-8">
+        <div className="max-w-md md:max-w-lg w-full mx-auto pt-4 space-y-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-3.5 py-1.5 rounded-full">
               {t('offlineCircleBadge')} • {viewedInSession.length}/{participants.length}
@@ -1139,7 +1132,7 @@ export default function RoomClient({ code }: { code: string }) {
             </button>
           </div>
 
-          <div className="bg-gradient-to-b from-[#154734] to-[#0F3325] text-white rounded-3xl p-6 shadow-xl space-y-6 border border-amber-300/20">
+          <div className="bg-gradient-to-b from-[#154734] to-[#0F3325] text-white rounded-3xl p-6 md:p-8 shadow-xl space-y-6 border border-amber-300/20">
             <div className="flex items-center justify-between">
               {alreadyViewed ? (
                 <span className="text-[11px] font-bold bg-emerald-400/20 text-emerald-200 px-2.5 py-1 rounded-full">
@@ -1174,7 +1167,7 @@ export default function RoomClient({ code }: { code: string }) {
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-300/80 mb-2">
                 {t('offlinePassTo')}
               </p>
-              <p className="text-3xl font-extrabold">{passPerson.name}</p>
+              <p className="text-3xl md:text-4xl font-extrabold">{passPerson.name}</p>
             </div>
 
             {!revealedInPass ? (
@@ -1229,7 +1222,7 @@ export default function RoomClient({ code }: { code: string }) {
                 <div className="bg-amber-50 text-stone-900 border-2 border-amber-300 rounded-2xl p-5 text-center space-y-3">
                   <div>
                     <p className="text-xs font-semibold text-stone-500">{t('preparingFor')}</p>
-                    <p className="text-2xl font-extrabold text-[#D93829] mt-1">
+                    <p className="text-2xl md:text-3xl font-extrabold text-[#D93829] mt-1">
                       {passTarget ? passTarget.name : '—'}
                     </p>
                   </div>
@@ -1335,11 +1328,12 @@ export default function RoomClient({ code }: { code: string }) {
 
   return (
     <main className="min-h-screen pb-10">
-      <div className="max-w-md mx-auto px-4 pt-5 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      <div className="max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-5">
+        {/* Верхняя навигация и кнопка копирования ссылки */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <a
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-600 hover:text-stone-900 bg-white/80 px-3 py-1.5 rounded-xl border border-amber-900/10 shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-600 hover:text-stone-900 bg-white/85 px-3.5 py-2 rounded-2xl border border-amber-900/10 shrink-0 shadow-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{t('backToGames')}</span>
@@ -1347,7 +1341,7 @@ export default function RoomClient({ code }: { code: string }) {
 
           <button
             onClick={copyInviteLink}
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-amber-900/15 px-3 py-1.5 rounded-xl shadow-sm hover:bg-amber-50/60 transition shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-amber-900/15 px-3.5 py-2 rounded-2xl shadow-sm hover:bg-amber-50/60 transition shrink-0"
           >
             {copied ? (
               <Check className="w-3.5 h-3.5 text-[#154734]" />
@@ -1358,6 +1352,7 @@ export default function RoomClient({ code }: { code: string }) {
           </button>
         </div>
 
+        {/* Быстрое переключение между комнатами */}
         {otherRoomOptions.length > 0 && (
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             <span className="text-[11px] font-bold text-stone-500 shrink-0">
@@ -1379,1322 +1374,1352 @@ export default function RoomClient({ code }: { code: string }) {
           </div>
         )}
 
-        {/* ИТОГОВАЯ КАРТОЧКА ИГРЫ */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-5 shadow-lg border border-amber-300/25 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-white/10 px-3 py-1 rounded-full">
-              {t('summaryCardBadge')}
-            </span>
-            <span className="text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-0.5 rounded-full">
-              {statusSummaryText}
-            </span>
-          </div>
-
-          <div>
-            <h1 className="text-xl font-extrabold leading-snug">{room.title}</h1>
-            <p className="text-xs text-emerald-100/80 mt-0.5">
-              {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
-              <span className="font-mono text-amber-200">{room.invite_code}</span>
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                {t('budgetLabel')}
-              </p>
-              <p className="text-sm font-extrabold text-amber-300 mt-0.5 truncate">
-                {budgetSummaryText}
-              </p>
-            </div>
-
-            <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                {t('summaryPlayersLabel')}
-              </p>
-              <p className="text-sm font-extrabold text-white mt-0.5 tabular-nums">
-                {participants.length}
-              </p>
-            </div>
-
-            <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                {t('summaryReadinessLabel')}
-              </p>
-              <p className="text-sm font-extrabold text-emerald-200 mt-0.5 tabular-nums">
-                {readyCount}/{participants.length}
-              </p>
-            </div>
-          </div>
-
-          {room.status === 'drawn' && participants.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-emerald-100/85">
-                <span>
-                  {t('stepWrapped')}: {wrappedCount} / {participants.length}
+        {/* Основная двухколоночная сетка для ноутбуков */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          {/* ЛЕВАЯ КОЛОНКА (липкая на ноутбуке): карточка игры, таймер, вход */}
+          <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
+            {/* ИТОГОВАЯ КАРТОЧКА ИГРЫ */}
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-5 md:p-6 shadow-lg border border-amber-300/25 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-white/10 px-3 py-1 rounded-full">
+                  {t('summaryCardBadge')}
                 </span>
-                <span className="font-bold text-amber-200 tabular-nums">{readinessPercent}%</span>
-              </div>
-              <div className="w-full h-2 bg-black/25 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-amber-300 to-amber-400 transition-all duration-500"
-                  style={{ width: `${readinessPercent}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={handleShareSummaryCard}
-            className="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
-          >
-            {summaryCopied ? (
-              <>
-                <Check className="w-4 h-4 text-[#154734]" />
-                <span>{t('summaryCopiedBtn')}</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="w-4 h-4 text-[#154734]" />
-                <span>{t('summaryShareBtn')}</span>
-              </>
-            )}
-          </button>
-        </section>
-
-        {(exchangeDate || isOrganizer) && (
-          <div className="bg-white border border-amber-900/10 rounded-3xl p-4 shadow-sm space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-stone-800">
-                <CalendarClock className="w-4 h-4 text-[#D93829]" />
-                <span>{t('countdownTitle')}</span>
+                <span className="text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-0.5 rounded-full">
+                  {statusSummaryText}
+                </span>
               </div>
 
-              {isOrganizer && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateInput(formatDateInputValue(exchangeDate));
-                    setEditingDate((prev) => !prev);
-                  }}
-                  className="text-[11px] font-bold text-[#154734] hover:underline"
-                >
-                  {editingDate ? t('createBtnClose') : t('countdownSetDate')}
-                </button>
-              )}
-            </div>
+              <div>
+                <h1 className="text-xl md:text-2xl font-extrabold leading-snug">{room.title}</h1>
+                <p className="text-xs text-emerald-100/80 mt-0.5">
+                  {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
+                  <span className="font-mono text-amber-200">{room.invite_code}</span>
+                </p>
+              </div>
 
-            {editingDate && isOrganizer && (
-              <form onSubmit={handleSaveExchangeDate} className="flex gap-2">
-                <input
-                  type="datetime-local"
-                  value={dateInput}
-                  onChange={(e) => setDateInput(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-stone-50"
-                />
-                <button
-                  type="submit"
-                  className="bg-[#154734] text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0"
-                >
-                  {t('countdownSaveDate')}
-                </button>
-              </form>
-            )}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                    {t('budgetLabel')}
+                  </p>
+                  <p className="text-sm font-extrabold text-amber-300 mt-0.5 truncate">
+                    {budgetSummaryText}
+                  </p>
+                </div>
 
-            {exchangeDate && countdownParts && (
-              <div className="grid grid-cols-4 gap-2 text-center">
-                {[
-                  { val: countdownParts.days, label: t('countdownDays') },
-                  { val: countdownParts.hours, label: t('countdownHours') },
-                  { val: countdownParts.mins, label: t('countdownMin') },
-                  { val: countdownParts.secs, label: t('countdownSec') },
-                ].map((unit) => (
-                  <div
-                    key={unit.label}
-                    className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl py-2 px-1"
-                  >
-                    <p className="text-base font-extrabold text-[#D93829] tabular-nums">
-                      {String(unit.val).padStart(2, '0')}
-                    </p>
-                    <p className="text-[10px] font-bold text-stone-500 uppercase">{unit.label}</p>
+                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                    {t('summaryPlayersLabel')}
+                  </p>
+                  <p className="text-sm font-extrabold text-white mt-0.5 tabular-nums">
+                    {participants.length}
+                  </p>
+                </div>
+
+                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                    {t('summaryReadinessLabel')}
+                  </p>
+                  <p className="text-sm font-extrabold text-emerald-200 mt-0.5 tabular-nums">
+                    {readyCount}/{participants.length}
+                  </p>
+                </div>
+              </div>
+
+              {room.status === 'drawn' && participants.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-emerald-100/85">
+                    <span>
+                      {t('stepWrapped')}: {wrappedCount} / {participants.length}
+                    </span>
+                    <span className="font-bold text-amber-200 tabular-nums">
+                      {readinessPercent}%
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
+                  <div className="w-full h-2 bg-black/25 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-amber-300 to-amber-400 transition-all duration-500"
+                      style={{ width: `${readinessPercent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
-            {exchangeDate && diffMs !== null && diffMs <= 0 && (
-              <div className="bg-amber-50 border border-amber-200/80 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-950">
-                {diffMs > -86400000 ? t('countdownToday') : t('countdownPassed')}
-              </div>
-            )}
-          </div>
-        )}
-
-        {!me && (
-          <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-            {room.mode === 'online' ? (
-              <form onSubmit={handleSelfJoin} className="space-y-3">
-                <h2 className="font-extrabold text-base">Запишись в игру</h2>
-                <p className="text-xs text-stone-500">
-                  Укажи имя, под которым тебя узнают друзья или одноклассники.
-                </p>
-                <input
-                  type="text"
-                  required
-                  placeholder={t('yourNamePlaceholder')}
-                  value={joinName}
-                  onChange={(e) => setJoinName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/60 text-sm"
-                />
-                <button
-                  type="submit"
-                  disabled={joining}
-                  className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] text-white font-bold py-3 rounded-2xl text-sm shadow-sm"
-                >
-                  {joining ? 'Входим...' : 'Войти в комнату 🎄'}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={handleClaimExisting} className="space-y-3">
-                <h2 className="font-extrabold text-base">Найди себя в списке</h2>
-                <p className="text-xs text-stone-500">
-                  Выбери своё имя после офлайн-круга, чтобы закрепить профиль за телефоном.
-                </p>
-                <select
-                  value={selectedExistingId}
-                  onChange={(e) => setSelectedExistingId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white"
-                >
-                  <option value="">— Выбери своё имя —</option>
-                  {unclaimedParticipants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                {room.require_pin && (
-                  <input
-                    type="password"
-                    maxLength={4}
-                    placeholder={t('offlinePinPlaceholder')}
-                    value={joinPin}
-                    onChange={(e) => setJoinPin(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                  />
-                )}
-                <button
-                  type="submit"
-                  disabled={joining || !selectedExistingId}
-                  className="w-full bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-sm"
-                >
-                  {joining ? 'Привязываем...' : 'Забрать мой профиль'}
-                </button>
-              </form>
-            )}
-          </div>
-        )}
-
-        {me && (
-          <div className="grid grid-cols-4 gap-1.5 bg-white border border-amber-900/10 p-1.5 rounded-2xl shadow-sm">
-            {room.status === 'drawn' && target && (
               <button
                 type="button"
-                onClick={() => setActiveSection('target')}
-                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition ${
-                  activeSection === 'target'
-                    ? 'bg-[#D93829] text-white shadow-sm'
-                    : 'text-stone-600 hover:bg-stone-50'
-                }`}
+                onClick={handleShareSummaryCard}
+                className="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
               >
-                <Gift className="w-3.5 h-3.5" />
-                <span>{t('tabTarget')}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('chat')}
-              className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition ${
-                activeSection === 'chat'
-                  ? 'bg-[#D93829] text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-50'
-              }`}
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>{t('tabChat')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('wishlist')}
-              className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition ${
-                activeSection === 'wishlist'
-                  ? 'bg-[#D93829] text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-50'
-              }`}
-            >
-              <ListChecks className="w-3.5 h-3.5" />
-              <span>{t('tabWishlist')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('participants')}
-              className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center gap-1 transition ${
-                activeSection === 'participants'
-                  ? 'bg-[#D93829] text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-50'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>{t('tabMembers')}</span>
-            </button>
-          </div>
-        )}
-
-        {me && room.status === 'drawn' && target && activeSection === 'target' && (
-          <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#113829] text-white p-5 shadow-lg border border-amber-300/25 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300 uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4" />
-                  <span>{t('envelopeTitle')}</span>
-                </div>
-
-                {targetRevealed && (
-                  <button
-                    type="button"
-                    onClick={() => setTargetRevealed(false)}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white transition"
-                  >
-                    <EyeOff className="w-3.5 h-3.5" />
-                    <span>{t('hideName')}</span>
-                  </button>
+                {summaryCopied ? (
+                  <>
+                    <Check className="w-4 h-4 text-[#154734]" />
+                    <span>{t('summaryCopiedBtn')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4 text-[#154734]" />
+                    <span>{t('summaryShareBtn')}</span>
+                  </>
                 )}
-              </div>
+              </button>
+            </section>
 
-              {targetRevealed ? (
-                <div className="bg-amber-50 text-stone-900 rounded-2xl p-4 border-2 border-amber-300 shadow-inner">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                    {t('preparingFor')}
-                  </p>
-                  <p className="text-2xl font-extrabold text-[#D93829] mt-0.5">{target.name}</p>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setTargetRevealed(true)}
-                  className="w-full py-5 px-4 rounded-2xl border border-amber-300/35 bg-white/8 hover:bg-white/15 flex flex-col items-center justify-center gap-2.5 transition group"
-                >
-                  <span className="animate-seal-pulse w-11 h-11 rounded-full bg-gradient-to-br from-[#D93829] to-[#A62216] border-2 border-amber-300 flex items-center justify-center shadow-md">
-                    <Gift className="w-5 h-5 text-amber-200" />
-                  </span>
-                  <span className="text-xs font-extrabold text-amber-100">
-                    {t('openSealHint')}
-                  </span>
-                </button>
-              )}
-
-              <div className="bg-black/20 rounded-2xl p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-amber-200">{t('giftProgress')}</span>
-                  <span className="text-emerald-100/80">{currentGiftStepObj.hint}</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5">
-                  {GIFT_STEPS.map((st) => {
-                    const isActive = (me.gift_status || 'thinking') === st.id;
-                    return (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => handleUpdateGiftStatus(st.id)}
-                        className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
-                          isActive
-                            ? 'bg-amber-400 text-stone-950 shadow-sm'
-                            : 'bg-white/10 text-white/80 hover:bg-white/15'
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {targetAvoidItems.length > 0 && (
-              <div className="bg-rose-50/90 border border-rose-200/80 rounded-3xl p-4 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-900">
-                  <Ban className="w-4 h-4 text-[#D93829]" />
-                  <span>{t('antiWishlistTitle')}</span>
-                </div>
-                <p className="text-[11px] text-rose-800/80">{t('antiWishlistTargetHint')}</p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {targetAvoidItems.map((item) => (
-                    <span
-                      key={item.id}
-                      className="inline-flex items-center gap-1 text-xs font-bold bg-white text-rose-900 border border-rose-200 px-3 py-1 rounded-full"
-                    >
-                      <span>✕ {item.title}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-extrabold text-base text-stone-900">
-                  {t('targetWishlistTitle')}
-                </h2>
-                <span className="text-xs font-bold text-stone-400">
-                  {targetGiftItems.length} идей
-                </span>
-              </div>
-
-              {targetGiftItems.length === 0 ? (
-                <div className="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4 text-xs text-stone-600 space-y-2">
-                  <p className="font-semibold">{t('targetWishlistEmpty')}</p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('chat')}
-                    className="inline-flex items-center gap-1 font-bold text-[#D93829] hover:underline"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>{t('askInChat')}</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {targetGiftItems.map((item) => {
-                    const overBudget =
-                      room.budget_kzt && item.price_kzt && item.price_kzt > room.budget_kzt;
-                    const reservedByMe = item.reserved_by_participant_id === me.id;
-                    const reservedByOther =
-                      Boolean(item.reserved_by_participant_id) &&
-                      item.reserved_by_participant_id !== me.id;
-
-                    return (
-                      <div
-                        key={item.id}
-                        className={`p-3.5 rounded-2xl border space-y-2.5 transition ${
-                          reservedByMe
-                            ? 'bg-emerald-50/70 border-emerald-300/80'
-                            : reservedByOther
-                            ? 'bg-stone-100/80 border-stone-200/80 opacity-80'
-                            : 'bg-stone-50/80 border-stone-200/80'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          {item.image_url && (
-                            <img
-                              src={item.image_url}
-                              alt={item.title}
-                              className="w-12 h-12 rounded-xl object-cover bg-white border border-stone-200 shrink-0"
-                            />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-stone-900 truncate">
-                              {item.title}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 mt-0.5">
-                              {item.marketplace && (
-                                <span className="font-bold text-[#154734]">{item.marketplace}</span>
-                              )}
-                              {item.price_kzt && (
-                                <span className={overBudget ? 'text-amber-700 font-semibold' : ''}>
-                                  {item.price_kzt.toLocaleString('ru-RU')} ₸
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {item.url && (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs font-bold text-stone-700 bg-white border border-stone-200 hover:bg-stone-100 px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 shrink-0"
-                            >
-                              <span>{t('viewItem')}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-200/60">
-                          {reservedByMe ? (
-                            <>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#154734]">
-                                <BookmarkCheck className="w-3.5 h-3.5" />
-                                <span>{t('reservedByMeBadge')}</span>
-                              </span>
-                              <button
-                                type="button"
-                                disabled={reservingItemId === item.id}
-                                onClick={() => handleToggleReserveGift(item)}
-                                className="text-[11px] font-bold text-stone-600 hover:text-stone-900 px-2.5 py-1 rounded-xl bg-white border border-stone-200"
-                              >
-                                {t('unreserveGiftBtn')}
-                              </button>
-                            </>
-                          ) : reservedByOther ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-500">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-stone-400" />
-                              <span>{t('reservedByOtherBadge')}</span>
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={reservingItemId === item.id}
-                              onClick={() => handleToggleReserveGift(item)}
-                              className="w-full bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold py-1.5 px-3 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
-                            >
-                              <BookmarkCheck className="w-3.5 h-3.5" />
-                              <span>{t('reserveGiftBtn')}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {me && activeSection === 'chat' && (
-          <div className="space-y-4">
-            {/* Общий анонимный чат команды: открыт в lobby и управляется организатором после жеребьёвки */}
-            {(room.status === 'lobby' || allowGroupAfterDraw || isOrganizer) && (
-              <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 font-extrabold text-base">
-                    <MessageCircle className="w-4 h-4 text-[#D93829]" />
-                    <span>{t('lobbyGroupChatTitle')}</span>
+            {/* Таймер до дня вручения */}
+            {(exchangeDate || isOrganizer) && (
+              <div className="bg-white border border-amber-900/10 rounded-3xl p-4 md:p-5 shadow-sm space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-stone-800">
+                    <CalendarClock className="w-4 h-4 text-[#D93829]" />
+                    <span>{t('countdownTitle')}</span>
                   </div>
-                  <span className="text-[11px] font-bold bg-amber-100/80 text-amber-950 px-2.5 py-0.5 rounded-full">
-                    {roomBadgeText}
-                  </span>
-                </div>
 
-                {room.status !== 'lobby' && isOrganizer && (
-                  <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200/80 rounded-2xl px-3.5 py-2.5">
-                    <span className="text-xs font-bold text-stone-700">
-                      Групповой чат после жеребьёвки
-                    </span>
+                  {isOrganizer && (
                     <button
                       type="button"
-                      disabled={togglingGroupChat}
-                      onClick={handleToggleGroupChatAfterDraw}
-                      className="text-xs font-bold px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 inline-flex items-center gap-1.5 transition"
+                      onClick={() => {
+                        setDateInput(formatDateInputValue(exchangeDate));
+                        setEditingDate((prev) => !prev);
+                      }}
+                      className="text-[11px] font-bold text-[#154734] hover:underline"
                     >
-                      {allowGroupAfterDraw ? (
-                        <>
-                          <Unlock className="w-3.5 h-3.5 text-[#154734]" />
-                          <span>Открыт (закрыть)</span>
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="w-3.5 h-3.5 text-[#D93829]" />
-                          <span>Закрыт (открыть)</span>
-                        </>
-                      )}
+                      {editingDate ? t('createBtnClose') : t('countdownSetDate')}
                     </button>
-                  </div>
-                )}
-
-                <p className="text-[11px] text-stone-600 bg-amber-50/80 border border-amber-200/70 px-3 py-2 rounded-xl">
-                  {room.status === 'lobby'
-                    ? t('lobbyGroupChatHint')
-                    : groupChatActive
-                    ? 'Групповой чат открыт организатором — избегайте намёков на пары.'
-                    : 'Групповой чат закрыт после жеребьёвки, чтобы не было случайных спойлеров.'}
-                </p>
-
-                <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3 max-h-60 overflow-y-auto space-y-2.5">
-                  {groupMessages.length === 0 ? (
-                    <p className="text-xs text-stone-400 text-center py-5">{t('chatEmpty')}</p>
-                  ) : (
-                    groupMessages.map((msg) => {
-                      const isMine = msg.sender_participant_id === me.id;
-                      const anonNumber = participantIndexMap.get(msg.sender_participant_id) || 1;
-                      const senderLabel = isMine
-                        ? `${t('anonMemberPrefix')} #${anonNumber} • Ты`
-                        : `${t('anonMemberPrefix')} #${anonNumber}`;
-
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                        >
-                          <div className="flex items-center gap-1.5 mb-0.5 px-1">
-                            <span className="text-[10px] font-semibold text-stone-400">
-                              {senderLabel}
-                            </span>
-                            <span className="text-[10px] font-bold bg-white/90 text-stone-500 border border-stone-200/80 px-1.5 py-0.2 rounded-full">
-                              {roomBadgeText}
-                            </span>
-                          </div>
-                          <div
-                            className={`px-3.5 py-2 rounded-2xl text-xs max-w-[82%] leading-relaxed ${
-                              isMine
-                                ? 'bg-gradient-to-r from-[#D93829] to-[#E54637] text-white rounded-br-sm shadow-sm'
-                                : 'bg-white border border-stone-200 text-stone-800 rounded-bl-sm'
-                            }`}
-                          >
-                            {msg.body}
-                          </div>
-                        </div>
-                      );
-                    })
                   )}
                 </div>
 
-                {groupChatActive ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleSendMessage(undefined, true);
-                    }}
-                    className="flex gap-2"
-                  >
+                {editingDate && isOrganizer && (
+                  <form onSubmit={handleSaveExchangeDate} className="flex gap-2">
                     <input
-                      type="text"
-                      placeholder={t('chatInputPlaceholder')}
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                      type="datetime-local"
+                      value={dateInput}
+                      onChange={(e) => setDateInput(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-xs bg-stone-50"
                     />
                     <button
                       type="submit"
-                      disabled={sendingMsg || !chatInput.trim()}
-                      className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white px-4 py-2.5 rounded-2xl flex items-center justify-center shadow-sm"
+                      className="bg-[#154734] text-white font-bold px-3.5 py-2 rounded-xl text-xs shrink-0"
                     >
-                      <Send className="w-4 h-4" />
+                      {t('countdownSaveDate')}
+                    </button>
+                  </form>
+                )}
+
+                {exchangeDate && countdownParts && (
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    {[
+                      { val: countdownParts.days, label: t('countdownDays') },
+                      { val: countdownParts.hours, label: t('countdownHours') },
+                      { val: countdownParts.mins, label: t('countdownMin') },
+                      { val: countdownParts.secs, label: t('countdownSec') },
+                    ].map((unit) => (
+                      <div
+                        key={unit.label}
+                        className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl py-2 px-1"
+                      >
+                        <p className="text-base font-extrabold text-[#D93829] tabular-nums">
+                          {String(unit.val).padStart(2, '0')}
+                        </p>
+                        <p className="text-[10px] font-bold text-stone-500 uppercase">
+                          {unit.label}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {exchangeDate && diffMs !== null && diffMs <= 0 && (
+                  <div className="bg-amber-50 border border-amber-200/80 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-950">
+                    {diffMs > -86400000 ? t('countdownToday') : t('countdownPassed')}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Форма входа в комнату для нового игрока */}
+            {!me && (
+              <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
+                {room.mode === 'online' ? (
+                  <form onSubmit={handleSelfJoin} className="space-y-3">
+                    <h2 className="font-extrabold text-base">Запишись в игру</h2>
+                    <p className="text-xs text-stone-500">
+                      Укажи имя, под которым тебя узнают друзья или одноклассники.
+                    </p>
+                    <input
+                      type="text"
+                      required
+                      placeholder={t('yourNamePlaceholder')}
+                      value={joinName}
+                      onChange={(e) => setJoinName(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/60 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={joining}
+                      className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] text-white font-bold py-3 rounded-2xl text-sm shadow-sm"
+                    >
+                      {joining ? 'Входим...' : 'Войти в комнату 🎄'}
                     </button>
                   </form>
                 ) : (
-                  <p className="text-xs text-stone-500 bg-stone-50 border border-stone-200/70 rounded-2xl p-3 text-center">
-                    Используйте личные анонимные чаты ниже («Мой подопечный» и «Мой Тайный Санта»).
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Личные анонимные каналы после жеребьёвки */}
-            {room.status !== 'lobby' && (
-              <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 font-extrabold text-base">
-                    <MessageCircle className="w-4 h-4 text-[#D93829]" />
-                    <span>{t('anonChatTitle')}</span>
-                  </div>
-                  <span className="text-[11px] font-bold bg-amber-100/80 text-amber-950 px-2.5 py-0.5 rounded-full">
-                    {roomBadgeText}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-2xl">
-                  <button
-                    type="button"
-                    onClick={() => setChatTab('to_target')}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
-                      chatTab === 'to_target'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-500 hover:text-stone-800'
-                    }`}
-                  >
-                    {t('chatWithTarget')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChatTab('to_santa')}
-                    className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
-                      chatTab === 'to_santa'
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-500 hover:text-stone-800'
-                    }`}
-                  >
-                    {t('chatWithSanta')}
-                  </button>
-                </div>
-
-                <p className="text-[11px] text-stone-500 bg-amber-50/70 px-3 py-2 rounded-xl">
-                  {chatTab === 'to_target' ? t('chatTargetHint') : t('chatSantaHint')}
-                </p>
-
-                {chatTab === 'to_target' && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        'quickQuestionSize',
-                        'quickQuestionSweetOrSalty',
-                        'quickQuestionColor',
-                        'quickQuestionAllergy',
-                      ] as const
-                    ).map((key) => {
-                      const text = t(key);
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          disabled={sendingMsg}
-                          onClick={() => handleSendMessage(text, false)}
-                          className="text-[11px] font-semibold bg-stone-100 hover:bg-amber-100/70 disabled:opacity-50 text-stone-700 px-2.5 py-1 rounded-full transition"
-                        >
-                          + {text}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3 max-h-64 overflow-y-auto space-y-2.5">
-                  {activeChannelMessages.length === 0 ? (
-                    <p className="text-xs text-stone-400 text-center py-6">{t('chatEmpty')}</p>
-                  ) : (
-                    activeChannelMessages.map((msg) => {
-                      const isMine = msg.sender_participant_id === me.id;
-                      const senderLabel = isMine
-                        ? 'Ты'
-                        : chatTab === 'to_target'
-                        ? t('tabTarget')
-                        : t('chatWithSanta');
-
-                      return (
-                        <div
-                          key={msg.id}
-                          className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
-                        >
-                          <div className="flex items-center gap-1.5 mb-0.5 px-1">
-                            <span className="text-[10px] font-semibold text-stone-400">
-                              {senderLabel}
-                            </span>
-                            <span className="text-[10px] font-bold bg-white/90 text-stone-500 border border-stone-200/80 px-1.5 py-0.2 rounded-full">
-                              {roomBadgeText}
-                            </span>
-                          </div>
-                          <div
-                            className={`px-3.5 py-2 rounded-2xl text-xs max-w-[82%] leading-relaxed ${
-                              isMine
-                                ? 'bg-gradient-to-r from-[#D93829] to-[#E54637] text-white rounded-br-sm shadow-sm'
-                                : 'bg-white border border-stone-200 text-stone-800 rounded-bl-sm'
-                            }`}
-                          >
-                            {msg.body}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendMessage(undefined, false);
-                  }}
-                  className="flex gap-2"
-                >
-                  <input
-                    type="text"
-                    placeholder={t('chatInputPlaceholder')}
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sendingMsg || !chatInput.trim()}
-                    className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white px-4 py-2.5 rounded-2xl flex items-center justify-center shadow-sm"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-        )}
-
-        {me && activeSection === 'wishlist' && (
-          <div className="space-y-4">
-            <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-extrabold text-base">{t('myWishlistTitle')}</h2>
-                {parsingLink && (
-                  <span className="text-[11px] font-semibold text-[#D93829] flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 animate-spin" />
-                    <span>Загружаем карточку...</span>
-                  </span>
-                )}
-              </div>
-
-              {otherRoomOptions.length > 0 && (
-                <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 space-y-2.5">
-                  <p className="text-xs font-extrabold text-stone-800 flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5 text-[#154734]" />
-                    <span>{t('importWishlistTitle')}</span>
-                  </p>
-
-                  <div className="flex gap-2">
+                  <form onSubmit={handleClaimExisting} className="space-y-3">
+                    <h2 className="font-extrabold text-base">Найди себя в списке</h2>
+                    <p className="text-xs text-stone-500">
+                      Выбери своё имя после офлайн-круга, чтобы закрепить профиль за устройством.
+                    </p>
                     <select
-                      value={importSourcePartId}
-                      onChange={(e) => setImportSourcePartId(e.target.value)}
-                      className="flex-1 px-2.5 py-2 rounded-xl border border-stone-200 bg-white text-xs"
+                      value={selectedExistingId}
+                      onChange={(e) => setSelectedExistingId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white"
                     >
-                      <option value="">{t('importSelectRoom')}</option>
-                      {otherRoomOptions.map((opt) => (
-                        <option key={opt.room.id} value={opt.participantId}>
-                          {opt.room.title} ({opt.room.invite_code})
+                      <option value="">— Выбери своё имя —</option>
+                      {unclaimedParticipants.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
                         </option>
                       ))}
                     </select>
-
-                    <button
-                      type="button"
-                      disabled={importingWish || importSourceItems.length === 0}
-                      onClick={handleImportWishes}
-                      className="bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold px-3 py-2 rounded-xl text-xs shrink-0"
-                    >
-                      {t('importBtn')}
-                    </button>
-                  </div>
-
-                  {room.budget_kzt && importSourceItems.length > 0 && (
-                    <label className="flex items-center gap-2 text-[11px] font-semibold text-stone-600 cursor-pointer">
+                    {room.require_pin && (
                       <input
-                        type="checkbox"
-                        checked={onlyWithinBudget}
-                        onChange={(e) => setOnlyWithinBudget(e.target.checked)}
-                        className="rounded border-stone-300 text-[#154734]"
+                        type="password"
+                        maxLength={4}
+                        placeholder={t('offlinePinPlaceholder')}
+                        value={joinPin}
+                        onChange={(e) => setJoinPin(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
                       />
-                      <span>
-                        {t('importOnlyWithinBudget')} ({room.budget_kzt.toLocaleString('ru-RU')} ₸)
-                      </span>
-                    </label>
-                  )}
+                    )}
+                    <button
+                      type="submit"
+                      disabled={joining || !selectedExistingId}
+                      className="w-full bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-sm"
+                    >
+                      {joining ? 'Привязываем...' : 'Забрать мой профиль'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
 
-                  {importStatusMsg && (
-                    <p className="text-[11px] font-bold text-[#154734]">{importStatusMsg}</p>
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-2xl">
-                {[
-                  { id: 'link', label: t('catLink') },
-                  { id: 'manual', label: t('catManual') },
-                  { id: 'tag', label: t('catTag') },
-                ].map((cat) => (
+          {/* ПРАВАЯ КОЛОНКА: вкладки и активная рабочая область */}
+          <div className="lg:col-span-7 space-y-4">
+            {me && (
+              <div className="grid grid-cols-4 gap-1.5 bg-white border border-amber-900/10 p-1.5 rounded-2xl shadow-sm">
+                {room.status === 'drawn' && target && (
                   <button
-                    key={cat.id}
                     type="button"
-                    onClick={() => setWishCategory(cat.id as any)}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-bold transition ${
-                      wishCategory === cat.id
-                        ? 'bg-white text-stone-900 shadow-sm'
-                        : 'text-stone-500 hover:text-stone-800'
+                    onClick={() => setActiveSection('target')}
+                    className={`py-2 px-1 md:px-3 rounded-xl text-[11px] md:text-xs font-bold flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 transition ${
+                      activeSection === 'target'
+                        ? 'bg-[#D93829] text-white shadow-sm'
+                        : 'text-stone-600 hover:bg-stone-50'
                     }`}
                   >
-                    {cat.label}
+                    <Gift className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{t('tabTarget')}</span>
                   </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleAddWish} className="space-y-2.5">
-                {wishCategory === 'link' && (
-                  <input
-                    type="url"
-                    placeholder="Вставь ссылку с Kaspi / WB / Ozon"
-                    value={wishUrl}
-                    onChange={(e) => setWishUrl(e.target.value)}
-                    onBlur={(e) => handleUrlBlurOrParse(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                  />
                 )}
 
-                <input
-                  type="text"
-                  required
-                  placeholder={
-                    wishCategory === 'tag'
-                      ? 'Например: сладкое, книги, аниме, спорт'
-                      : 'Название подарка'
-                  }
-                  value={wishTitle}
-                  onChange={(e) => setWishTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                />
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('chat')}
+                  className={`py-2 px-1 md:px-3 rounded-xl text-[11px] md:text-xs font-bold flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 transition ${
+                    activeSection === 'chat'
+                      ? 'bg-[#D93829] text-white shadow-sm'
+                      : 'text-stone-600 hover:bg-stone-50'
+                  }`}
+                >
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t('tabChat')}</span>
+                </button>
 
-                <div className="flex gap-2">
-                  {wishCategory !== 'tag' && (
-                    <input
-                      type="number"
-                      placeholder="Цена в ₸"
-                      value={wishPrice}
-                      onChange={(e) => setWishPrice(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                    />
-                  )}
-                  <button
-                    type="submit"
-                    className="bg-[#154734] hover:bg-[#103829] text-white font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t('addWishBtn')}</span>
-                  </button>
-                </div>
-              </form>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('wishlist')}
+                  className={`py-2 px-1 md:px-3 rounded-xl text-[11px] md:text-xs font-bold flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 transition ${
+                    activeSection === 'wishlist'
+                      ? 'bg-[#D93829] text-white shadow-sm'
+                      : 'text-stone-600 hover:bg-stone-50'
+                  }`}
+                >
+                  <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t('tabWishlist')}</span>
+                </button>
 
-              {myGiftWishlist.length > 0 && (
-                <div className="space-y-3 pt-2 border-t border-stone-100">
-                  {linkItems.length > 0 && (
-                    <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('participants')}
+                  className={`py-2 px-1 md:px-3 rounded-xl text-[11px] md:text-xs font-bold flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 transition ${
+                    activeSection === 'participants'
+                      ? 'bg-[#D93829] text-white shadow-sm'
+                      : 'text-stone-600 hover:bg-stone-50'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{t('tabMembers')}</span>
+                </button>
+              </div>
+            )}
+
+            {/* ВКЛАДКА: МОЙ ПОДОПЕЧНЫЙ */}
+            {me && room.status === 'drawn' && target && activeSection === 'target' && (
+              <div className="space-y-4">
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#113829] text-white p-5 md:p-6 shadow-lg border border-amber-300/25 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300 uppercase tracking-wider">
+                      <Sparkles className="w-4 h-4" />
+                      <span>{t('envelopeTitle')}</span>
+                    </div>
+
+                    {targetRevealed && (
+                      <button
+                        type="button"
+                        onClick={() => setTargetRevealed(false)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white transition"
+                      >
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>{t('hideName')}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {targetRevealed ? (
+                    <div className="bg-amber-50 text-stone-900 rounded-2xl p-4 md:p-5 border-2 border-amber-300 shadow-inner">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                        Ссылки и маркетплейсы
+                        {t('preparingFor')}
                       </p>
-                      {linkItems.map((item) => {
+                      <p className="text-2xl md:text-3xl font-extrabold text-[#D93829] mt-0.5">
+                        {target.name}
+                      </p>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setTargetRevealed(true)}
+                      className="w-full py-5 px-4 rounded-2xl border border-amber-300/35 bg-white/8 hover:bg-white/15 flex flex-col items-center justify-center gap-2.5 transition group"
+                    >
+                      <span className="animate-seal-pulse w-11 h-11 rounded-full bg-gradient-to-br from-[#D93829] to-[#A62216] border-2 border-amber-300 flex items-center justify-center shadow-md">
+                        <Gift className="w-5 h-5 text-amber-200" />
+                      </span>
+                      <span className="text-xs md:text-sm font-extrabold text-amber-100">
+                        {t('openSealHint')}
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="bg-black/20 rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] gap-2">
+                      <span className="font-bold text-amber-200">{t('giftProgress')}</span>
+                      <span className="text-emerald-100/80 text-right">{currentGiftStepObj.hint}</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {GIFT_STEPS.map((st) => {
+                        const isActive = (me.gift_status || 'thinking') === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => handleUpdateGiftStatus(st.id)}
+                            className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
+                              isActive
+                                ? 'bg-amber-400 text-stone-950 shadow-sm'
+                                : 'bg-white/10 text-white/80 hover:bg-white/15'
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {targetAvoidItems.length > 0 && (
+                  <div className="bg-rose-50/90 border border-rose-200/80 rounded-3xl p-4 md:p-5 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-900">
+                      <Ban className="w-4 h-4 text-[#D93829]" />
+                      <span>{t('antiWishlistTitle')}</span>
+                    </div>
+                    <p className="text-[11px] text-rose-800/80">{t('antiWishlistTargetHint')}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {targetAvoidItems.map((item) => (
+                        <span
+                          key={item.id}
+                          className="inline-flex items-center gap-1 text-xs font-bold bg-white text-rose-900 border border-rose-200 px-3 py-1 rounded-full"
+                        >
+                          <span>✕ {item.title}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-extrabold text-base md:text-lg text-stone-900">
+                      {t('targetWishlistTitle')}
+                    </h2>
+                    <span className="text-xs font-bold text-stone-400">
+                      {targetGiftItems.length} идей
+                    </span>
+                  </div>
+
+                  {targetGiftItems.length === 0 ? (
+                    <div className="bg-amber-50/70 border border-amber-200/70 rounded-2xl p-4 text-xs text-stone-600 space-y-2">
+                      <p className="font-semibold">{t('targetWishlistEmpty')}</p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection('chat')}
+                        className="inline-flex items-center gap-1 font-bold text-[#D93829] hover:underline"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>{t('askInChat')}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {targetGiftItems.map((item) => {
                         const overBudget =
-                          Boolean(room.budget_kzt) &&
-                          Boolean(item.price_kzt) &&
-                          (item.price_kzt as number) > (room.budget_kzt as number);
+                          room.budget_kzt && item.price_kzt && item.price_kzt > room.budget_kzt;
+                        const reservedByMe = item.reserved_by_participant_id === me.id;
+                        const reservedByOther =
+                          Boolean(item.reserved_by_participant_id) &&
+                          item.reserved_by_participant_id !== me.id;
 
                         return (
                           <div
                             key={item.id}
-                            className={`flex items-center justify-between gap-2 text-xs px-3 py-2.5 rounded-2xl border ${
-                              overBudget
-                                ? 'bg-amber-50/80 border-amber-300/80'
-                                : 'bg-stone-50 border-stone-200/70'
+                            className={`p-3.5 rounded-2xl border space-y-2.5 transition flex flex-col justify-between ${
+                              reservedByMe
+                                ? 'bg-emerald-50/70 border-emerald-300/80'
+                                : reservedByOther
+                                ? 'bg-stone-100/80 border-stone-200/80 opacity-80'
+                                : 'bg-stone-50/80 border-stone-200/80'
                             }`}
                           >
-                            <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="flex items-center gap-3">
                               {item.image_url && (
                                 <img
                                   src={item.image_url}
                                   alt={item.title}
-                                  className="w-9 h-9 rounded-xl object-cover bg-white border border-stone-200 shrink-0"
+                                  className="w-12 h-12 rounded-xl object-cover bg-white border border-stone-200 shrink-0"
                                 />
                               )}
-                              <div className="min-w-0">
-                                <p className="font-bold truncate">{item.title}</p>
-                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
-                                  {item.marketplace && <span>{item.marketplace} •</span>}
-                                  {item.price_kzt && (
-                                    <span>{item.price_kzt.toLocaleString('ru-RU')} ₸</span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-bold text-stone-900 truncate">
+                                  {item.title}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-stone-500 mt-0.5">
+                                  {item.marketplace && (
+                                    <span className="font-bold text-[#154734]">
+                                      {item.marketplace}
+                                    </span>
                                   )}
-                                  {overBudget && (
-                                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-800">
-                                      <AlertTriangle className="w-3 h-3" />
-                                      <span>{t('overBudgetBadge')}</span>
+                                  {item.price_kzt && (
+                                    <span
+                                      className={overBudget ? 'text-amber-700 font-semibold' : ''}
+                                    >
+                                      {item.price_kzt.toLocaleString('ru-RU')} ₸
                                     </span>
                                   )}
                                 </div>
                               </div>
+                              {item.url && (
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs font-bold text-stone-700 bg-white border border-stone-200 hover:bg-stone-100 px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 shrink-0"
+                                >
+                                  <span>{t('viewItem')}</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteWish(item.id)}
-                              className="text-stone-400 hover:text-red-600 p-1"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-200/60">
+                              {reservedByMe ? (
+                                <>
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-[#154734]">
+                                    <BookmarkCheck className="w-3.5 h-3.5" />
+                                    <span>{t('reservedByMeBadge')}</span>
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={reservingItemId === item.id}
+                                    onClick={() => handleToggleReserveGift(item)}
+                                    className="text-[11px] font-bold text-stone-600 hover:text-stone-900 px-2.5 py-1 rounded-xl bg-white border border-stone-200"
+                                  >
+                                    {t('unreserveGiftBtn')}
+                                  </button>
+                                </>
+                              ) : reservedByOther ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-500">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-stone-400" />
+                                  <span>{t('reservedByOtherBadge')}</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={reservingItemId === item.id}
+                                  onClick={() => handleToggleReserveGift(item)}
+                                  className="w-full bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold py-1.5 px-3 rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition"
+                                >
+                                  <BookmarkCheck className="w-3.5 h-3.5" />
+                                  <span>{t('reserveGiftBtn')}</span>
+                                </button>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
                     </div>
                   )}
-
-                  {manualItems.length > 0 && (
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                        Идеи подарков
-                      </p>
-                      {manualItems.map((item) => {
-                        const overBudget =
-                          Boolean(room.budget_kzt) &&
-                          Boolean(item.price_kzt) &&
-                          (item.price_kzt as number) > (room.budget_kzt as number);
-
-                        return (
-                          <div
-                            key={item.id}
-                            className={`flex items-center justify-between gap-2 text-xs px-3 py-2.5 rounded-2xl border ${
-                              overBudget
-                                ? 'bg-amber-50/80 border-amber-300/80'
-                                : 'bg-stone-50 border-stone-200/70'
-                            }`}
-                          >
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-bold">{item.title}</span>
-                              {item.price_kzt && (
-                                <span className="text-stone-500">
-                                  {item.price_kzt.toLocaleString('ru-RU')} ₸
-                                </span>
-                              )}
-                              {overBudget && (
-                                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-800">
-                                  <AlertTriangle className="w-3 h-3" />
-                                  <span>{t('overBudgetBadge')}</span>
-                                </span>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteWish(item.id)}
-                              className="text-stone-400 hover:text-red-600 p-1"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {tagItems.length > 0 && (
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
-                        Теги и интересы
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {tagItems.map((item) => (
-                          <span
-                            key={item.id}
-                            className="inline-flex items-center gap-1 text-xs bg-amber-50 text-amber-900 border border-amber-200/70 px-3 py-1 rounded-full font-bold"
-                          >
-                            <Tag className="w-3 h-3 text-amber-600" />
-                            <span>{item.title}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteWish(item.id)}
-                              className="text-amber-500 hover:text-red-600 ml-0.5"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-3">
-              <h2 className="font-extrabold text-base flex items-center gap-2 text-stone-900">
-                <Ban className="w-4 h-4 text-[#D93829]" />
-                <span>{t('antiWishlistTitle')}</span>
-              </h2>
-
-              <form onSubmit={handleAddAvoidItem} className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder={t('antiWishlistPlaceholder')}
-                  value={avoidTitle}
-                  onChange={(e) => setAvoidTitle(e.target.value)}
-                  className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                />
-                <button
-                  type="submit"
-                  className="bg-rose-700 hover:bg-rose-800 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs shrink-0"
-                >
-                  {t('antiWishlistAddBtn')}
-                </button>
-              </form>
-
-              {myAvoidItems.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {myAvoidItems.map((item) => (
-                    <span
-                      key={item.id}
-                      className="inline-flex items-center gap-1 text-xs bg-rose-50 text-rose-900 border border-rose-200/80 px-3 py-1 rounded-full font-bold"
-                    >
-                      <span>✕ {item.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteWish(item.id)}
-                        className="text-rose-400 hover:text-red-700 ml-0.5"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {(!me || activeSection === 'participants') && (
-          <div className="space-y-4">
-            {room.status === 'lobby' && (
-              <div className="bg-amber-50/90 border border-amber-200/80 rounded-3xl p-4 space-y-2">
-                <p className="text-xs font-extrabold text-amber-950">
-                  Чек-лист перед стартом игры:
-                </p>
-                <div className="space-y-1.5 text-xs text-stone-700">
-                  <div className="flex items-center gap-2">
-                    {participants.length >= 3 ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#154734] shrink-0" />
-                    ) : (
-                      <Circle className="w-4 h-4 text-amber-500 shrink-0" />
-                    )}
-                    <span>Собрать минимум 3 участников (сейчас: {participants.length})</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {myWishlist.length > 0 ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#154734] shrink-0" />
-                    ) : (
-                      <Circle className="w-4 h-4 text-amber-500 shrink-0" />
-                    )}
-                    <span>Заполнить свой вишлист (добавлено: {myWishlist.length})</span>
-                  </div>
                 </div>
               </div>
             )}
 
-            <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-extrabold text-base flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#154734]" />
-                  <span>
-                    {t('membersTitle')} ({participants.length})
-                  </span>
-                </h2>
-              </div>
+            {/* ВКЛАДКА: ЧАТ */}
+            {me && activeSection === 'chat' && (
+              <div className="space-y-4">
+                {(room.status === 'lobby' || allowGroupAfterDraw || isOrganizer) && (
+                  <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 font-extrabold text-base md:text-lg">
+                        <MessageCircle className="w-4 h-4 text-[#D93829]" />
+                        <span>{t('lobbyGroupChatTitle')}</span>
+                      </div>
+                      <span className="text-[11px] font-bold bg-amber-100/80 text-amber-950 px-2.5 py-0.5 rounded-full">
+                        {roomBadgeText}
+                      </span>
+                    </div>
 
-              {isOrganizer && room.mode === 'offline_hybrid' && room.status === 'drawn' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPassIndex(0);
-                    setRevealedInPass(false);
-                    setViewedInSession([]);
-                    setOfflineCircleOpen(true);
-                  }}
-                  className="w-full bg-amber-100/80 hover:bg-amber-100 text-amber-950 font-bold py-3 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 transition"
-                >
-                  <Smartphone className="w-4 h-4 text-[#D93829]" />
-                  <span>{t('openOfflineCircle')}</span>
-                </button>
-              )}
+                    {room.status !== 'lobby' && isOrganizer && (
+                      <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200/80 rounded-2xl px-3.5 py-2.5">
+                        <span className="text-xs font-bold text-stone-700">
+                          Групповой чат после жеребьёвки
+                        </span>
+                        <button
+                          type="button"
+                          disabled={togglingGroupChat}
+                          onClick={handleToggleGroupChatAfterDraw}
+                          className="text-xs font-bold px-3 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 inline-flex items-center gap-1.5 transition"
+                        >
+                          {allowGroupAfterDraw ? (
+                            <>
+                              <Unlock className="w-3.5 h-3.5 text-[#154734]" />
+                              <span>Открыт (закрыть)</span>
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="w-3.5 h-3.5 text-[#D93829]" />
+                              <span>Закрыт (открыть)</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
 
-              {isOrganizer && room.status === 'drawn' && (
-                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 space-y-3">
-                  <form onSubmit={handleInsertLateParticipant} className="space-y-2">
-                    <p className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
-                      <UserPlus className="w-3.5 h-3.5 text-[#154734]" />
-                      <span>{t('lateJoinAddBtn')}</span>
+                    <p className="text-[11px] md:text-xs text-stone-600 bg-amber-50/80 border border-amber-200/70 px-3.5 py-2.5 rounded-xl">
+                      {room.status === 'lobby'
+                        ? t('lobbyGroupChatHint')
+                        : groupChatActive
+                        ? 'Групповой чат открыт организатором — избегайте намёков на пары.'
+                        : 'Групповой чат закрыт после жеребьёвки, чтобы не было случайных спойлеров.'}
                     </p>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        placeholder={t('lateJoinPlaceholder')}
-                        value={lateMemberName}
-                        onChange={(e) => setLateMemberName(e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs"
-                      />
-                      {room.require_pin && (
+
+                    <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 max-h-60 md:max-h-80 overflow-y-auto space-y-2.5">
+                      {groupMessages.length === 0 ? (
+                        <p className="text-xs text-stone-400 text-center py-6">{t('chatEmpty')}</p>
+                      ) : (
+                        groupMessages.map((msg) => {
+                          const isMine = msg.sender_participant_id === me.id;
+                          const anonNumber =
+                            participantIndexMap.get(msg.sender_participant_id) || 1;
+                          const senderLabel = isMine
+                            ? `${t('anonMemberPrefix')} #${anonNumber} • Ты`
+                            : `${t('anonMemberPrefix')} #${anonNumber}`;
+
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                            >
+                              <div className="flex items-center gap-1.5 mb-0.5 px-1">
+                                <span className="text-[10px] font-semibold text-stone-400">
+                                  {senderLabel}
+                                </span>
+                                <span className="text-[10px] font-bold bg-white/90 text-stone-500 border border-stone-200/80 px-1.5 py-0.2 rounded-full">
+                                  {roomBadgeText}
+                                </span>
+                              </div>
+                              <div
+                                className={`px-3.5 py-2 rounded-2xl text-xs md:text-sm max-w-[82%] leading-relaxed ${
+                                  isMine
+                                    ? 'bg-gradient-to-r from-[#D93829] to-[#E54637] text-white rounded-br-sm shadow-sm'
+                                    : 'bg-white border border-stone-200 text-stone-800 rounded-bl-sm'
+                                }`}
+                              >
+                                {msg.body}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {groupChatActive ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSendMessage(undefined, true);
+                        }}
+                        className="flex gap-2"
+                      >
                         <input
                           type="text"
-                          maxLength={4}
-                          placeholder="ПИН"
-                          value={lateMemberPin}
-                          onChange={(e) => setLateMemberPin(e.target.value)}
-                          className="w-16 px-2 py-2 rounded-xl border border-stone-200 bg-white text-xs text-center"
+                          placeholder={t('chatInputPlaceholder')}
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                        />
+                        <button
+                          type="submit"
+                          disabled={sendingMsg || !chatInput.trim()}
+                          className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white px-4 py-2.5 rounded-2xl flex items-center justify-center shadow-sm"
+                        >
+                          <Send className="w-4 h-4" />
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="text-xs text-stone-500 bg-stone-50 border border-stone-200/70 rounded-2xl p-3 text-center">
+                        Используйте личные анонимные чаты ниже («Мой подопечный» и «Мой Тайный Санта»).
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {room.status !== 'lobby' && (
+                  <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 font-extrabold text-base md:text-lg">
+                        <MessageCircle className="w-4 h-4 text-[#D93829]" />
+                        <span>{t('anonChatTitle')}</span>
+                      </div>
+                      <span className="text-[11px] font-bold bg-amber-100/80 text-amber-950 px-2.5 py-0.5 rounded-full">
+                        {roomBadgeText}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-2xl">
+                      <button
+                        type="button"
+                        onClick={() => setChatTab('to_target')}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
+                          chatTab === 'to_target'
+                            ? 'bg-white text-stone-900 shadow-sm'
+                            : 'text-stone-500 hover:text-stone-800'
+                        }`}
+                      >
+                        {t('chatWithTarget')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setChatTab('to_santa')}
+                        className={`py-2 px-2 rounded-xl text-xs font-bold transition ${
+                          chatTab === 'to_santa'
+                            ? 'bg-white text-stone-900 shadow-sm'
+                            : 'text-stone-500 hover:text-stone-800'
+                        }`}
+                      >
+                        {t('chatWithSanta')}
+                      </button>
+                    </div>
+
+                    <p className="text-[11px] md:text-xs text-stone-500 bg-amber-50/70 px-3.5 py-2.5 rounded-xl">
+                      {chatTab === 'to_target' ? t('chatTargetHint') : t('chatSantaHint')}
+                    </p>
+
+                    {chatTab === 'to_target' && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            'quickQuestionSize',
+                            'quickQuestionSweetOrSalty',
+                            'quickQuestionColor',
+                            'quickQuestionAllergy',
+                          ] as const
+                        ).map((key) => {
+                          const text = t(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              disabled={sendingMsg}
+                              onClick={() => handleSendMessage(text, false)}
+                              className="text-[11px] font-semibold bg-stone-100 hover:bg-amber-100/70 disabled:opacity-50 text-stone-700 px-3 py-1 rounded-full transition"
+                            >
+                              + {text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 max-h-64 md:max-h-96 overflow-y-auto space-y-2.5">
+                      {activeChannelMessages.length === 0 ? (
+                        <p className="text-xs text-stone-400 text-center py-8">{t('chatEmpty')}</p>
+                      ) : (
+                        activeChannelMessages.map((msg) => {
+                          const isMine = msg.sender_participant_id === me.id;
+                          const senderLabel = isMine
+                            ? 'Ты'
+                            : chatTab === 'to_target'
+                            ? t('tabTarget')
+                            : t('chatWithSanta');
+
+                          return (
+                            <div
+                              key={msg.id}
+                              className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
+                            >
+                              <div className="flex items-center gap-1.5 mb-0.5 px-1">
+                                <span className="text-[10px] font-semibold text-stone-400">
+                                  {senderLabel}
+                                </span>
+                                <span className="text-[10px] font-bold bg-white/90 text-stone-500 border border-stone-200/80 px-1.5 py-0.2 rounded-full">
+                                  {roomBadgeText}
+                                </span>
+                              </div>
+                              <div
+                                className={`px-3.5 py-2 rounded-2xl text-xs md:text-sm max-w-[82%] leading-relaxed ${
+                                  isMine
+                                    ? 'bg-gradient-to-r from-[#D93829] to-[#E54637] text-white rounded-br-sm shadow-sm'
+                                    : 'bg-white border border-stone-200 text-stone-800 rounded-bl-sm'
+                                }`}
+                              >
+                                {msg.body}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleSendMessage(undefined, false);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        placeholder={t('chatInputPlaceholder')}
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sendingMsg || !chatInput.trim()}
+                        className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white px-4 py-2.5 rounded-2xl flex items-center justify-center shadow-sm"
+                      >
+                        <Send className="w-4 h-4" />
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ВКЛАДКА: МОЙ ВИШЛИСТ */}
+            {me && activeSection === 'wishlist' && (
+              <div className="space-y-4">
+                <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-extrabold text-base md:text-lg">{t('myWishlistTitle')}</h2>
+                    {parsingLink && (
+                      <span className="text-[11px] font-semibold text-[#D93829] flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 animate-spin" />
+                        <span>Загружаем карточку...</span>
+                      </span>
+                    )}
+                  </div>
+
+                  {otherRoomOptions.length > 0 && (
+                    <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 space-y-2.5">
+                      <p className="text-xs font-extrabold text-stone-800 flex items-center gap-1.5">
+                        <Download className="w-3.5 h-3.5 text-[#154734]" />
+                        <span>{t('importWishlistTitle')}</span>
+                      </p>
+
+                      <div className="flex gap-2">
+                        <select
+                          value={importSourcePartId}
+                          onChange={(e) => setImportSourcePartId(e.target.value)}
+                          className="flex-1 px-2.5 py-2 rounded-xl border border-stone-200 bg-white text-xs"
+                        >
+                          <option value="">{t('importSelectRoom')}</option>
+                          {otherRoomOptions.map((opt) => (
+                            <option key={opt.room.id} value={opt.participantId}>
+                              {opt.room.title} ({opt.room.invite_code})
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          disabled={importingWish || importSourceItems.length === 0}
+                          onClick={handleImportWishes}
+                          className="bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold px-3 py-2 rounded-xl text-xs shrink-0"
+                        >
+                          {t('importBtn')}
+                        </button>
+                      </div>
+
+                      {room.budget_kzt && importSourceItems.length > 0 && (
+                        <label className="flex items-center gap-2 text-[11px] font-semibold text-stone-600 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={onlyWithinBudget}
+                            onChange={(e) => setOnlyWithinBudget(e.target.checked)}
+                            className="rounded border-stone-300 text-[#154734]"
+                          />
+                          <span>
+                            {t('importOnlyWithinBudget')} ({room.budget_kzt.toLocaleString('ru-RU')} ₸)
+                          </span>
+                        </label>
+                      )}
+
+                      {importStatusMsg && (
+                        <p className="text-[11px] font-bold text-[#154734]">{importStatusMsg}</p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-3 gap-1.5 bg-stone-100 p-1 rounded-2xl">
+                    {[
+                      { id: 'link', label: t('catLink') },
+                      { id: 'manual', label: t('catManual') },
+                      { id: 'tag', label: t('catTag') },
+                    ].map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setWishCategory(cat.id as any)}
+                        className={`py-1.5 px-2 rounded-xl text-xs font-bold transition ${
+                          wishCategory === cat.id
+                            ? 'bg-white text-stone-900 shadow-sm'
+                            : 'text-stone-500 hover:text-stone-800'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form onSubmit={handleAddWish} className="space-y-2.5">
+                    {wishCategory === 'link' && (
+                      <input
+                        type="url"
+                        placeholder="Вставь ссылку с Kaspi / WB / Ozon"
+                        value={wishUrl}
+                        onChange={(e) => setWishUrl(e.target.value)}
+                        onBlur={(e) => handleUrlBlurOrParse(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                      />
+                    )}
+
+                    <input
+                      type="text"
+                      required
+                      placeholder={
+                        wishCategory === 'tag'
+                          ? 'Например: сладкое, книги, аниме, спорт'
+                          : 'Название подарка'
+                      }
+                      value={wishTitle}
+                      onChange={(e) => setWishTitle(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                    />
+
+                    <div className="flex gap-2">
+                      {wishCategory !== 'tag' && (
+                        <input
+                          type="number"
+                          placeholder="Цена в ₸"
+                          value={wishPrice}
+                          onChange={(e) => setWishPrice(e.target.value)}
+                          className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
                         />
                       )}
                       <button
                         type="submit"
-                        disabled={adminActionBusy || !lateMemberName.trim()}
-                        className="bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0"
+                        className="bg-[#154734] hover:bg-[#103829] text-white font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center justify-center gap-1.5 shrink-0"
                       >
-                        {t('addWishBtn')}
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t('addWishBtn')}</span>
                       </button>
                     </div>
                   </form>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={adminActionBusy || participants.length < 3}
-                      onClick={handleRerollNames}
-                      className="bg-white border border-stone-200 hover:bg-amber-50/70 disabled:opacity-50 text-stone-800 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#D93829]" />
-                      <span>{t('rerollBtn')}</span>
-                    </button>
+                  {myGiftWishlist.length > 0 && (
+                    <div className="space-y-4 pt-3 border-t border-stone-100">
+                      {linkItems.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                            Ссылки и маркетплейсы
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            {linkItems.map((item) => {
+                              const overBudget =
+                                Boolean(room.budget_kzt) &&
+                                Boolean(item.price_kzt) &&
+                                (item.price_kzt as number) > (room.budget_kzt as number);
 
-                    <button
-                      type="button"
-                      disabled={revealPairs.length === 0}
-                      onClick={handleToggleRevealAllSantas}
-                      className="bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
-                    >
-                      <PartyPopper className="w-3.5 h-3.5" />
-                      <span>{santasRevealed ? t('hideAllBtn') : t('revealAllBtn')}</span>
-                    </button>
-                  </div>
+                              return (
+                                <div
+                                  key={item.id}
+                                  className={`flex items-center justify-between gap-2 text-xs px-3 py-2.5 rounded-2xl border ${
+                                    overBudget
+                                      ? 'bg-amber-50/80 border-amber-300/80'
+                                      : 'bg-stone-50 border-stone-200/70'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    {item.image_url && (
+                                      <img
+                                        src={item.image_url}
+                                        alt={item.title}
+                                        className="w-9 h-9 rounded-xl object-cover bg-white border border-stone-200 shrink-0"
+                                      />
+                                    )}
+                                    <div className="min-w-0">
+                                      <p className="font-bold truncate">{item.title}</p>
+                                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-stone-500">
+                                        {item.marketplace && <span>{item.marketplace} •</span>}
+                                        {item.price_kzt && (
+                                          <span>{item.price_kzt.toLocaleString('ru-RU')} ₸</span>
+                                        )}
+                                        {overBudget && (
+                                          <span className="inline-flex items-center gap-0.5 font-bold text-amber-800">
+                                            <AlertTriangle className="w-3 h-3" />
+                                            <span>{t('overBudgetBadge')}</span>
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWish(item.id)}
+                                    className="text-stone-400 hover:text-red-600 p-1 shrink-0"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {manualItems.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                            Идеи подарков
+                          </p>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            {manualItems.map((item) => {
+                              const overBudget =
+                                Boolean(room.budget_kzt) &&
+                                Boolean(item.price_kzt) &&
+                                (item.price_kzt as number) > (room.budget_kzt as number);
+
+                              return (
+                                <div
+                                  key={item.id}
+                                  className={`flex items-center justify-between gap-2 text-xs px-3 py-2.5 rounded-2xl border ${
+                                    overBudget
+                                      ? 'bg-amber-50/80 border-amber-300/80'
+                                      : 'bg-stone-50 border-stone-200/70'
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                                    <span className="font-bold truncate">{item.title}</span>
+                                    {item.price_kzt && (
+                                      <span className="text-stone-500">
+                                        {item.price_kzt.toLocaleString('ru-RU')} ₸
+                                      </span>
+                                    )}
+                                    {overBudget && (
+                                      <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-800">
+                                        <AlertTriangle className="w-3 h-3" />
+                                        <span>{t('overBudgetBadge')}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteWish(item.id)}
+                                    className="text-stone-400 hover:text-red-600 p-1 shrink-0"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {tagItems.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                            Теги и интересы
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {tagItems.map((item) => (
+                              <span
+                                key={item.id}
+                                className="inline-flex items-center gap-1 text-xs bg-amber-50 text-amber-900 border border-amber-200/70 px-3 py-1 rounded-full font-bold"
+                              >
+                                <Tag className="w-3 h-3 text-amber-600" />
+                                <span>{item.title}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteWish(item.id)}
+                                  className="text-amber-500 hover:text-red-600 ml-0.5"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
 
-              {room.status === 'drawn' && santasRevealed && revealPairs.length > 0 && (
-                <div className="bg-gradient-to-br from-[#154734] to-[#0F3325] text-white rounded-2xl p-4 space-y-2.5 border border-amber-300/25">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                      <PartyPopper className="w-4 h-4" />
-                      <span>{t('revealAllTitle')}</span>
-                    </h3>
-                    {isOrganizer && (
-                      <button
-                        type="button"
-                        onClick={handleToggleRevealAllSantas}
-                        className="text-[11px] font-bold text-amber-200 hover:underline"
-                      >
-                        {t('hideAllBtn')}
-                      </button>
-                    )}
+                <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-3">
+                  <h2 className="font-extrabold text-base flex items-center gap-2 text-stone-900">
+                    <Ban className="w-4 h-4 text-[#D93829]" />
+                    <span>{t('antiWishlistTitle')}</span>
+                  </h2>
+
+                  <form onSubmit={handleAddAvoidItem} className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder={t('antiWishlistPlaceholder')}
+                      value={avoidTitle}
+                      onChange={(e) => setAvoidTitle(e.target.value)}
+                      className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                    />
+                    <button
+                      type="submit"
+                      className="bg-rose-700 hover:bg-rose-800 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs shrink-0"
+                    >
+                      {t('antiWishlistAddBtn')}
+                    </button>
+                  </form>
+
+                  {myAvoidItems.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {myAvoidItems.map((item) => (
+                        <span
+                          key={item.id}
+                          className="inline-flex items-center gap-1 text-xs bg-rose-50 text-rose-900 border border-rose-200/80 px-3 py-1 rounded-full font-bold"
+                        >
+                          <span>✕ {item.title}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteWish(item.id)}
+                            className="text-rose-400 hover:text-red-700 ml-0.5"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ВКЛАДКА: УЧАСТНИКИ И УПРАВЛЕНИЕ */}
+            {(!me || activeSection === 'participants') && (
+              <div className="space-y-4">
+                {room.status === 'lobby' && (
+                  <div className="bg-amber-50/90 border border-amber-200/80 rounded-3xl p-4 md:p-5 space-y-2">
+                    <p className="text-xs font-extrabold text-amber-950">
+                      Чек-лист перед стартом игры:
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-stone-700">
+                      <div className="flex items-center gap-2">
+                        {participants.length >= 3 ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#154734] shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-amber-500 shrink-0" />
+                        )}
+                        <span>Собрать минимум 3 участников (сейчас: {participants.length})</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {myWishlist.length > 0 ? (
+                          <CheckCircle2 className="w-4 h-4 text-[#154734] shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-amber-500 shrink-0" />
+                        )}
+                        <span>Заполнить свой вишлист (добавлено: {myWishlist.length})</span>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-emerald-100/80">{t('revealAllDesc')}</p>
-                  <div className="space-y-1.5 pt-1">
-                    {revealPairs.map(({ santa, receiver }) => (
+                )}
+
+                <div className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-extrabold text-base md:text-lg flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[#154734]" />
+                      <span>
+                        {t('membersTitle')} ({participants.length})
+                      </span>
+                    </h2>
+                  </div>
+
+                  {isOrganizer && room.mode === 'offline_hybrid' && room.status === 'drawn' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPassIndex(0);
+                        setRevealedInPass(false);
+                        setViewedInSession([]);
+                        setOfflineCircleOpen(true);
+                      }}
+                      className="w-full bg-amber-100/80 hover:bg-amber-100 text-amber-950 font-bold py-3 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 transition"
+                    >
+                      <Smartphone className="w-4 h-4 text-[#D93829]" />
+                      <span>{t('openOfflineCircle')}</span>
+                    </button>
+                  )}
+
+                  {isOrganizer && room.status === 'drawn' && (
+                    <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 space-y-3">
+                      <form onSubmit={handleInsertLateParticipant} className="space-y-2">
+                        <p className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                          <UserPlus className="w-3.5 h-3.5 text-[#154734]" />
+                          <span>{t('lateJoinAddBtn')}</span>
+                        </p>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            placeholder={t('lateJoinPlaceholder')}
+                            value={lateMemberName}
+                            onChange={(e) => setLateMemberName(e.target.value)}
+                            className="flex-1 px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs"
+                          />
+                          {room.require_pin && (
+                            <input
+                              type="text"
+                              maxLength={4}
+                              placeholder="ПИН"
+                              value={lateMemberPin}
+                              onChange={(e) => setLateMemberPin(e.target.value)}
+                              className="w-16 px-2 py-2 rounded-xl border border-stone-200 bg-white text-xs text-center"
+                            />
+                          )}
+                          <button
+                            type="submit"
+                            disabled={adminActionBusy || !lateMemberName.trim()}
+                            className="bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0"
+                          >
+                            {t('addWishBtn')}
+                          </button>
+                        </div>
+                      </form>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={adminActionBusy || participants.length < 3}
+                          onClick={handleRerollNames}
+                          className="bg-white border border-stone-200 hover:bg-amber-50/70 disabled:opacity-50 text-stone-800 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5 text-[#D93829]" />
+                          <span>{t('rerollBtn')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={revealPairs.length === 0}
+                          onClick={handleToggleRevealAllSantas}
+                          className="bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+                        >
+                          <PartyPopper className="w-3.5 h-3.5" />
+                          <span>{santasRevealed ? t('hideAllBtn') : t('revealAllBtn')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {room.status === 'drawn' && santasRevealed && revealPairs.length > 0 && (
+                    <div className="bg-gradient-to-br from-[#154734] to-[#0F3325] text-white rounded-2xl p-4 space-y-2.5 border border-amber-300/25">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                          <PartyPopper className="w-4 h-4" />
+                          <span>{t('revealAllTitle')}</span>
+                        </h3>
+                        {isOrganizer && (
+                          <button
+                            type="button"
+                            onClick={handleToggleRevealAllSantas}
+                            className="text-[11px] font-bold text-amber-200 hover:underline"
+                          >
+                            {t('hideAllBtn')}
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-emerald-100/80">{t('revealAllDesc')}</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
+                        {revealPairs.map(({ santa, receiver }) => (
+                          <div
+                            key={santa.id}
+                            className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-2 text-xs"
+                          >
+                            <span className="font-bold text-white truncate">{santa.name}</span>
+                            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 shrink-0">
+                              <span>{t('santaArrowTarget')}</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </span>
+                            <span className="font-extrabold text-amber-200 text-right truncate">
+                              {receiver?.name}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {room.status === 'lobby' && (
+                    <form onSubmit={handleAddParticipant} className="space-y-2">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Имя участника для круга..."
+                          value={newMemberName}
+                          onChange={(e) => setNewMemberName(e.target.value)}
+                          className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                        />
+                        {room.require_pin && (
+                          <input
+                            type="text"
+                            maxLength={4}
+                            placeholder="ПИН"
+                            value={newMemberPin}
+                            onChange={(e) => setNewMemberPin(e.target.value)}
+                            className="w-20 px-2.5 py-2.5 rounded-2xl border border-stone-200 text-sm text-center"
+                          />
+                        )}
+                        <button
+                          type="submit"
+                          className="bg-stone-900 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shrink-0"
+                        >
+                          {t('addWishBtn')}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    {participants.map((p) => (
                       <div
-                        key={santa.id}
-                        className="flex items-center justify-between gap-2 bg-white/10 rounded-xl px-3 py-2 text-xs"
+                        key={p.id}
+                        className="inline-flex items-center gap-1.5 bg-stone-100/90 border border-stone-200/60 px-3 py-1.5 rounded-full text-xs font-bold text-stone-800"
                       >
-                        <span className="font-bold text-white">{santa.name}</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] text-amber-300 shrink-0">
-                          <span>{t('santaArrowTarget')}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </span>
-                        <span className="font-extrabold text-amber-200 text-right">
-                          {receiver?.name}
-                        </span>
+                        <span>{p.name}</span>
+                        {p.is_claimed && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-[#154734]"
+                            title="Привязал устройство"
+                          />
+                        )}
+                        {room.status === 'lobby' &&
+                          isOrganizer &&
+                          p.user_id !== currentUserId && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveParticipant(p.id)}
+                              className="text-stone-400 hover:text-red-600"
+                              title="Удалить"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
 
-              {room.status === 'lobby' && (
-                <form onSubmit={handleAddParticipant} className="space-y-2">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      placeholder="Имя участника для круга..."
-                      value={newMemberName}
-                      onChange={(e) => setNewMemberName(e.target.value)}
-                      className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
-                    />
-                    {room.require_pin && (
-                      <input
-                        type="text"
-                        maxLength={4}
-                        placeholder="ПИН"
-                        value={newMemberPin}
-                        onChange={(e) => setNewMemberPin(e.target.value)}
-                        className="w-20 px-2.5 py-2.5 rounded-2xl border border-stone-200 text-sm text-center"
-                      />
-                    )}
+                  {room.status === 'lobby' && participants.length >= 3 && (
+                    <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 space-y-2.5">
+                      <p className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-amber-700" />
+                        <span>Запретить пару (не выпадают друг другу)</span>
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                        <select
+                          value={exclFrom}
+                          onChange={(e) => setExclFrom(e.target.value)}
+                          className="px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white"
+                        >
+                          <option value="">Кто не дарит...</option>
+                          {participants.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={exclTo}
+                          onChange={(e) => setExclTo(e.target.value)}
+                          className="px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white"
+                        >
+                          <option value="">Кому не дарит...</option>
+                          {participants.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleAddExclusion}
+                          className="bg-white border border-stone-200 hover:bg-stone-100 text-stone-800 py-2 px-3 rounded-xl text-xs font-bold"
+                        >
+                          Добавить исключение
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {room.status === 'lobby' && isOrganizer && (
                     <button
-                      type="submit"
-                      className="bg-stone-900 text-white px-4 py-2.5 rounded-2xl text-xs font-bold"
+                      type="button"
+                      disabled={adminActionBusy}
+                      onClick={handleDrawNames}
+                      className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] hover:brightness-105 disabled:opacity-50 text-white font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-md shadow-red-900/20"
                     >
-                      {t('addWishBtn')}
+                      <Shuffle className="w-4 h-4" />
+                      <span>
+                        {t('drawBtn')} ({participants.length} чел.) 🎄
+                      </span>
                     </button>
-                  </div>
-                </form>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                {participants.map((p) => (
-                  <div
-                    key={p.id}
-                    className="inline-flex items-center gap-1.5 bg-stone-100/90 border border-stone-200/60 px-3 py-1.5 rounded-full text-xs font-bold text-stone-800"
-                  >
-                    <span>{p.name}</span>
-                    {p.is_claimed && (
-                      <span
-                        className="w-2 h-2 rounded-full bg-[#154734]"
-                        title="Привязал телефон"
-                      />
-                    )}
-                    {room.status === 'lobby' && isOrganizer && p.user_id !== currentUserId && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveParticipant(p.id)}
-                        className="text-stone-400 hover:text-red-600"
-                        title="Удалить"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {room.status === 'lobby' && participants.length >= 3 && (
-                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5 space-y-2">
-                  <p className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Запретить пару (не выпадают друг другу)</span>
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={exclFrom}
-                      onChange={(e) => setExclFrom(e.target.value)}
-                      className="px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white"
-                    >
-                      <option value="">Кто не дарит...</option>
-                      {participants.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={exclTo}
-                      onChange={(e) => setExclTo(e.target.value)}
-                      className="px-2.5 py-2 rounded-xl border border-stone-200 text-xs bg-white"
-                    >
-                      <option value="">Кому не дарит...</option>
-                      {participants.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddExclusion}
-                    className="w-full bg-white border border-stone-200 hover:bg-stone-100 text-stone-800 py-2 rounded-xl text-xs font-bold"
-                  >
-                    Добавить исключение
-                  </button>
+                  )}
                 </div>
-              )}
-
-              {room.status === 'lobby' && isOrganizer && (
-                <button
-                  type="button"
-                  disabled={adminActionBusy}
-                  onClick={handleDrawNames}
-                  className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] hover:brightness-105 disabled:opacity-50 text-white font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-md shadow-red-900/20"
-                >
-                  <Shuffle className="w-4 h-4" />
-                  <span>
-                    {t('drawBtn')} ({participants.length} чел.) 🎄
-                  </span>
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </main>
   );

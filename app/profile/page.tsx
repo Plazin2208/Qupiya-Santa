@@ -273,172 +273,183 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F7F4] text-neutral-900 pb-24">
-      <div className="max-w-md mx-auto px-4 pt-8 space-y-5">
+    <main className="min-h-screen text-stone-900 pb-10">
+      <div className="max-w-md md:max-w-4xl lg:max-w-5xl mx-auto px-4 md:px-6 pt-6 md:pt-8 space-y-5">
         <header className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D93829] uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#D93829] uppercase tracking-wider">
             <User className="w-3.5 h-3.5" />
             <span>Аккаунт игрока</span>
           </div>
-          <h1 className="text-2xl font-bold">Профиль</h1>
-          <p className="text-xs text-neutral-500">
+          <h1 className="text-2xl md:text-3xl font-extrabold">Профиль</h1>
+          <p className="text-xs md:text-sm text-stone-500">
             Вход и регистрация, имя по умолчанию, участие в комнатах и перенос доступа.
           </p>
         </header>
 
-        <AuthCard
-          currentEmail={authEmail}
-          currentDisplayName={displayName}
-          onAuthChanged={loadProfile}
-        />
-
-        <section className="bg-white border border-neutral-200/80 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#1E6F50]/10 text-[#1E6F50] flex items-center justify-center shrink-0">
-              <Send className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-neutral-900">
-                {tgUser ? 'Подключено через Telegram Mini App' : 'Веб-сессия в браузере'}
-              </p>
-              <p className="text-[11px] text-neutral-500 truncate">
-                {tgUser
-                  ? `@${tgUser.username || tgUser.id} • Telegram ID привязан`
-                  : 'Работает через токен устройства — готово к запуску в Telegram'}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-3">
-          <h2 className="font-bold text-base">Имя отображения</h2>
-          <p className="text-xs text-neutral-500">
-            Подставляется при создании новых комнат и входе в игры.
-          </p>
-
-          <form onSubmit={handleSaveName} className="flex gap-2">
-            <input
-              type="text"
-              required
-              placeholder="Например: Алишер"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="flex-1 px-3.5 py-2 rounded-xl border border-neutral-200 text-sm"
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-start">
+          {/* Левая колонка: авторизация и имя */}
+          <div className="md:col-span-6 space-y-4">
+            <AuthCard
+              currentEmail={authEmail}
+              currentDisplayName={displayName}
+              onAuthChanged={loadProfile}
             />
-            <button
-              type="submit"
-              disabled={savingName || !displayName.trim()}
-              className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0"
-            >
-              {savedName ? <Check className="w-3.5 h-3.5" /> : null}
-              <span>{savedName ? 'Сохранено' : savingName ? '...' : 'Сохранить'}</span>
-            </button>
-          </form>
-        </section>
 
-        <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-neutral-50 border border-neutral-200/70 rounded-xl p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-neutral-500 mb-1">
-                <Gift className="w-3.5 h-3.5 text-[#D93829]" />
-                <span>Комнат</span>
+            <section className="bg-white border border-amber-900/10 rounded-3xl p-4 md:p-5 shadow-sm flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#154734]/10 text-[#154734] flex items-center justify-center shrink-0">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-stone-900">
+                    {tgUser ? 'Подключено через Telegram Mini App' : 'Веб-сессия в браузере'}
+                  </p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    {tgUser
+                      ? `@${tgUser.username || tgUser.id} • Telegram ID привязан`
+                      : 'Работает через токен устройства — готово к запуску в Telegram'}
+                  </p>
+                </div>
               </div>
-              <p className="text-xl font-extrabold">{loading ? '—' : rooms.length}</p>
-            </div>
+            </section>
 
-            <div className="bg-neutral-50 border border-neutral-200/70 rounded-xl p-3.5">
-              <div className="flex items-center gap-1.5 text-xs text-neutral-500 mb-1">
-                <ListChecks className="w-3.5 h-3.5 text-[#1E6F50]" />
-                <span>Желаний</span>
-              </div>
-              <p className="text-xl font-extrabold">{loading ? '—' : totalWishes}</p>
-            </div>
-          </div>
+            <section className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-3">
+              <h2 className="font-extrabold text-base md:text-lg">Имя отображения</h2>
+              <p className="text-xs text-stone-500">
+                Подставляется при создании новых комнат и входе в игры.
+              </p>
 
-          {rooms.length > 0 && (
-            <div className="space-y-2 pt-1">
-              <p className="text-xs font-semibold text-neutral-600">Мои участия</p>
-              {rooms.map((r) => (
-                <Link
-                  key={r.id}
-                  href={`/room/${r.invite_code}`}
-                  className="flex items-center justify-between p-3 rounded-xl bg-neutral-50 hover:bg-neutral-100 border border-neutral-200/60 transition"
+              <form onSubmit={handleSaveName} className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Например: Алишер"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={savingName || !displayName.trim()}
+                  className="bg-[#D93829] hover:bg-[#c02f21] disabled:opacity-50 text-white font-bold px-4 py-2.5 rounded-2xl text-xs flex items-center gap-1.5 shrink-0"
                 >
-                  <div>
-                    <p className="text-xs font-bold">{r.title}</p>
-                    <p className="text-[11px] text-neutral-500">
-                      {r.status === 'drawn'
-                        ? `Статус подарка: ${formatGiftStatus(r.gift_status)}`
-                        : 'Ожидание жеребьёвки'}
-                    </p>
+                  {savedName ? <Check className="w-3.5 h-3.5" /> : null}
+                  <span>{savedName ? 'Сохранено' : savingName ? '...' : 'Сохранить'}</span>
+                </button>
+              </form>
+            </section>
+          </div>
+
+          {/* Правая колонка: статистика комнат и токен устройства */}
+          <div className="md:col-span-6 space-y-4">
+            <section className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500 mb-1">
+                    <Gift className="w-3.5 h-3.5 text-[#D93829]" />
+                    <span>Комнат</span>
                   </div>
-                  <ArrowUpRight className="w-4 h-4 text-neutral-400" />
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+                  <p className="text-2xl font-extrabold">{loading ? '—' : rooms.length}</p>
+                </div>
 
-        <section className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 font-bold text-base">
-            <Smartphone className="w-4 h-4 text-neutral-600" />
-            <span>Доступ с другого устройства</span>
-          </div>
+                <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-500 mb-1">
+                    <ListChecks className="w-3.5 h-3.5 text-[#154734]" />
+                    <span>Желаний</span>
+                  </div>
+                  <p className="text-2xl font-extrabold">{loading ? '—' : totalWishes}</p>
+                </div>
+              </div>
 
-          <div className="space-y-1.5">
-            <label className="block text-[11px] font-medium text-neutral-500">
-              Код текущего устройства (сохрани, чтобы не потерять игры)
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={deviceToken}
-                className="flex-1 px-3 py-2 rounded-xl border border-neutral-200 bg-neutral-50 text-xs text-neutral-600 font-mono truncate"
-              />
-              <button
-                type="button"
-                onClick={handleCopyToken}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-neutral-200 hover:bg-neutral-50 text-xs font-semibold shrink-0"
+              {rooms.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs font-bold text-stone-600">Мои участия</p>
+                  {rooms.map((r) => (
+                    <Link
+                      key={r.id}
+                      href={`/room/${r.invite_code}`}
+                      className="flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 hover:bg-amber-50/60 border border-stone-200/70 transition"
+                    >
+                      <div>
+                        <p className="text-xs md:text-sm font-bold">{r.title}</p>
+                        <p className="text-[11px] text-stone-500">
+                          {r.status === 'drawn'
+                            ? `Статус подарка: ${formatGiftStatus(r.gift_status)}`
+                            : 'Ожидание жеребьёвки'}
+                        </p>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-stone-400" />
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white border border-amber-900/10 rounded-3xl p-5 md:p-6 shadow-sm space-y-4">
+              <div className="flex items-center gap-2 font-extrabold text-base md:text-lg">
+                <Smartphone className="w-4 h-4 text-stone-600" />
+                <span>Доступ с другого устройства</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-medium text-stone-500">
+                  Код текущего устройства (сохрани, чтобы не потерять игры)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={deviceToken}
+                    className="flex-1 px-3 py-2.5 rounded-2xl border border-stone-200 bg-stone-50 text-xs text-stone-600 font-mono truncate"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyToken}
+                    className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 hover:bg-stone-50 text-xs font-bold shrink-0"
+                  >
+                    {copiedToken ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#154734]" />
+                        <span>Скопирован</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Копировать</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleRestoreToken}
+                className="space-y-2 pt-3 border-t border-stone-100"
               >
-                {copiedToken ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#1E6F50]" />
-                    <span>Скопирован</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Копировать</span>
-                  </>
-                )}
-              </button>
-            </div>
+                <label className="flex items-center gap-1 text-[11px] font-medium text-stone-500">
+                  <KeyRound className="w-3 h-3" />
+                  <span>Восстановить профиль по сохранённому коду</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Вставь код устройства..."
+                    value={restoreTokenInput}
+                    onChange={(e) => setRestoreTokenInput(e.target.value)}
+                    className="flex-1 px-3.5 py-2.5 rounded-2xl border border-stone-200 text-xs font-mono"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!restoreTokenInput.trim()}
+                    className="bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white font-bold px-4 py-2.5 rounded-2xl text-xs shrink-0"
+                  >
+                    Войти
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
-
-          <form onSubmit={handleRestoreToken} className="space-y-2 pt-2 border-t border-neutral-100">
-            <label className="flex items-center gap-1 text-[11px] font-medium text-neutral-500">
-              <KeyRound className="w-3 h-3" />
-              <span>Восстановить профиль по сохранённому коду</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Вставь код устройства..."
-                value={restoreTokenInput}
-                onChange={(e) => setRestoreTokenInput(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl border border-neutral-200 text-xs font-mono"
-              />
-              <button
-                type="submit"
-                disabled={!restoreTokenInput.trim()}
-                className="bg-neutral-900 hover:bg-neutral-800 disabled:opacity-50 text-white font-semibold px-3.5 py-2 rounded-xl text-xs shrink-0"
-              >
-                Войти
-              </button>
-            </div>
-          </form>
-        </section>
+        </div>
       </div>
     </main>
   );
