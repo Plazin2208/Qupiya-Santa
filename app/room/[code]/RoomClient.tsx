@@ -1373,8 +1373,8 @@ export default function RoomClient({ code }: { code: string }) {
 
   return (
     <main className="min-h-screen pb-10">
-      <div className="max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-5">
-        {/* Верхняя навигация и кнопка копирования ссылки */}
+      <div className="max-w-md md:max-w-3xl lg:max-w-6xl mx-auto px-4 md:px-6 pt-5 md:pt-7 space-y-4">
+        {/* Верхняя навигация: Все игры + Поделиться сводкой + Код комнаты */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <a
             href="/"
@@ -1384,22 +1384,43 @@ export default function RoomClient({ code }: { code: string }) {
             <span>{t('backToGames')}</span>
           </a>
 
-          <button
-            onClick={copyInviteLink}
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-amber-900/15 px-3.5 py-2 rounded-2xl shadow-sm hover:bg-amber-50/60 transition shrink-0"
-          >
-            {copied ? (
-              <Check className="w-3.5 h-3.5 text-[#154734]" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 text-[#D93829]" />
-            )}
-            <span>{copied ? t('linkCopied') : `${t('copyLink')}: ${room.invite_code}`}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleShareSummaryCard}
+              title={t('summaryShareBtn')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold bg-amber-400/90 hover:bg-amber-400 text-stone-950 px-3 py-2 rounded-2xl shadow-sm transition shrink-0"
+            >
+              {summaryCopied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-[#154734]" />
+                  <span>{t('summaryCopiedBtn')}</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="w-3.5 h-3.5 text-[#154734]" />
+                  <span className="hidden sm:inline">{t('summaryShareBtn')}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={copyInviteLink}
+              className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-amber-900/15 px-3.5 py-2 rounded-2xl shadow-sm hover:bg-amber-50/60 transition shrink-0"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-[#154734]" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-[#D93829]" />
+              )}
+              <span>{copied ? t('linkCopied') : `${t('copyLink')}: ${room.invite_code}`}</span>
+            </button>
+          </div>
         </div>
 
         {/* Быстрое переключение между комнатами */}
         {otherRoomOptions.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <span className="text-[11px] font-bold text-stone-500 shrink-0">
               {t('switchRoomLabel')}
             </span>
@@ -1420,68 +1441,44 @@ export default function RoomClient({ code }: { code: string }) {
         )}
 
         {/* Основная двухколоночная сетка для ноутбуков */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-          {/* ЛЕВАЯ КОЛОНКА (липкая на ноутбуке): карточка игры, таймер, вход */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+          {/* ЛЕВАЯ КОЛОНКА (липкая на ноутбуке): компактная шапка комнаты, таймер, вход */}
           <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
-            {/* ИТОГОВАЯ КАРТОЧКА ИГРЫ */}
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-5 md:p-6 shadow-lg border border-amber-300/25 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-white/10 px-3 py-1 rounded-full">
-                  {t('summaryCardBadge')}
-                </span>
-                <span className="text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-0.5 rounded-full">
+            {/* КОМПАКТНАЯ ШАПКА КОМНАТЫ */}
+            <section className="rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-4 md:p-5 shadow-md border border-amber-300/25 space-y-3">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h1 className="text-lg md:text-xl font-extrabold leading-tight truncate">
+                    {room.title}
+                  </h1>
+                  <p className="text-[11px] text-emerald-100/80 mt-0.5">
+                    {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
+                    <span className="font-mono text-amber-200">{room.invite_code}</span>
+                  </p>
+                </div>
+
+                <span className="text-[10px] font-extrabold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-1 rounded-full shrink-0">
                   {statusSummaryText}
                 </span>
               </div>
 
-              <div>
-                <h1 className="text-xl md:text-2xl font-extrabold leading-snug">{room.title}</h1>
-                <p className="text-xs text-emerald-100/80 mt-0.5">
-                  {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
-                  <span className="font-mono text-amber-200">{room.invite_code}</span>
-                </p>
+              {/* Компактные метрики в одну строку */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="bg-black/25 border border-white/10 px-2.5 py-1 rounded-xl font-bold text-amber-300">
+                  {budgetSummaryText}
+                </span>
+                <span className="bg-black/25 border border-white/10 px-2.5 py-1 rounded-xl font-bold text-white tabular-nums">
+                  {participants.length} {t('summaryPlayersLabel').toLowerCase()}
+                </span>
+                <span className="bg-black/25 border border-white/10 px-2.5 py-1 rounded-xl font-bold text-emerald-200 tabular-nums">
+                  {t('summaryReadinessLabel')}: {readyCount}/{participants.length}
+                </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                    {t('budgetLabel')}
-                  </p>
-                  <p className="text-sm font-extrabold text-amber-300 mt-0.5 truncate">
-                    {budgetSummaryText}
-                  </p>
-                </div>
-
-                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                    {t('summaryPlayersLabel')}
-                  </p>
-                  <p className="text-sm font-extrabold text-white mt-0.5 tabular-nums">
-                    {participants.length}
-                  </p>
-                </div>
-
-                <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
-                    {t('summaryReadinessLabel')}
-                  </p>
-                  <p className="text-sm font-extrabold text-emerald-200 mt-0.5 tabular-nums">
-                    {readyCount}/{participants.length}
-                  </p>
-                </div>
-              </div>
-
+              {/* Тонкая полоска прогресса */}
               {room.status === 'drawn' && participants.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px] text-emerald-100/85">
-                    <span>
-                      {t('stepWrapped')}: {wrappedCount} / {participants.length}
-                    </span>
-                    <span className="font-bold text-amber-200 tabular-nums">
-                      {readinessPercent}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2 bg-black/25 rounded-full overflow-hidden">
+                <div className="space-y-1">
+                  <div className="w-full h-1.5 bg-black/30 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-amber-300 to-amber-400 transition-all duration-500"
                       style={{ width: `${readinessPercent}%` }}
@@ -1489,24 +1486,6 @@ export default function RoomClient({ code }: { code: string }) {
                   </div>
                 </div>
               )}
-
-              <button
-                type="button"
-                onClick={handleShareSummaryCard}
-                className="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
-              >
-                {summaryCopied ? (
-                  <>
-                    <Check className="w-4 h-4 text-[#154734]" />
-                    <span>{t('summaryCopiedBtn')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4 text-[#154734]" />
-                    <span>{t('summaryShareBtn')}</span>
-                  </>
-                )}
-              </button>
             </section>
 
             {/* Таймер до дня вручения */}
@@ -2812,6 +2791,92 @@ export default function RoomClient({ code }: { code: string }) {
                     </button>
                   )}
                 </div>
+
+                {/* ПОЛНАЯ КАРТОЧКА СВОДКИ КОМНАТЫ (перенесена во вкладку «Участники») */}
+                <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-5 md:p-6 shadow-lg border border-amber-300/25 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-white/10 px-3 py-1 rounded-full">
+                      Сводка комнаты
+                    </span>
+                    <span className="text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2.5 py-0.5 rounded-full">
+                      {statusSummaryText}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg md:text-xl font-extrabold leading-snug">{room.title}</h3>
+                    <p className="text-xs text-emerald-100/80 mt-0.5">
+                      {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
+                      <span className="font-mono text-amber-200">{room.invite_code}</span>
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                        {t('budgetLabel')}
+                      </p>
+                      <p className="text-sm font-extrabold text-amber-300 mt-0.5 truncate">
+                        {budgetSummaryText}
+                      </p>
+                    </div>
+
+                    <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                        {t('summaryPlayersLabel')}
+                      </p>
+                      <p className="text-sm font-extrabold text-white mt-0.5 tabular-nums">
+                        {participants.length}
+                      </p>
+                    </div>
+
+                    <div className="bg-black/20 border border-white/10 rounded-2xl p-2.5 text-center">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/75">
+                        {t('summaryReadinessLabel')}
+                      </p>
+                      <p className="text-sm font-extrabold text-emerald-200 mt-0.5 tabular-nums">
+                        {readyCount}/{participants.length}
+                      </p>
+                    </div>
+                  </div>
+
+                  {room.status === 'drawn' && participants.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] text-emerald-100/85">
+                        <span>
+                          {t('stepWrapped')}: {wrappedCount} / {participants.length}
+                        </span>
+                        <span className="font-bold text-amber-200 tabular-nums">
+                          {readinessPercent}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-black/25 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-amber-300 to-amber-400 transition-all duration-500"
+                          style={{ width: `${readinessPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleShareSummaryCard}
+                    className="w-full bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 px-4 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
+                  >
+                    {summaryCopied ? (
+                      <>
+                        <Check className="w-4 h-4 text-[#154734]" />
+                        <span>{t('summaryCopiedBtn')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-4 h-4 text-[#154734]" />
+                        <span>{t('summaryShareBtn')}</span>
+                      </>
+                    )}
+                  </button>
+                </section>
               </div>
             )}
           </div>
