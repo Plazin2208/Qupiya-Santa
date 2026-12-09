@@ -103,6 +103,24 @@ const GIFT_STEPS = [
   { id: 'wrapped', step: 3, label: 'Упаковал 🎁', hint: 'Подарок готов ко дню вручения!' },
 ];
 
+const SANTA_STATUS_STEPS = [
+  {
+    id: 'thinking',
+    label: 'Выбирает',
+    desc: 'Твой Тайный Санта изучает твой вишлист и подбирает идею',
+  },
+  {
+    id: 'bought',
+    label: 'Купил',
+    desc: 'Подарок уже куплен! Скоро начнётся упаковка',
+  },
+  {
+    id: 'wrapped',
+    label: 'Упакован 🎁',
+    desc: 'Подарок упакован и полностью готов ко дню вручения!',
+  },
+];
+
 const AUTO_HIDE_SECONDS = 10;
 
 function buildValidCycle(
@@ -422,8 +440,22 @@ export default function RoomClient({ code }: { code: string }) {
 
   useEffect(() => {
     if (!room || !me) return;
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       loadMessages(room.id, me.id, room.status, Boolean(room.allow_group_chat_after_draw));
+
+      const { data: freshParts } = await supabase
+        .from('participants')
+        .select('*')
+        .eq('room_id', room.id)
+        .order('created_at', { ascending: true });
+
+      if (freshParts) {
+        const typedParts = freshParts as Participant[];
+        setParticipants(typedParts);
+        const updatedSanta =
+          typedParts.find((p) => p.target_participant_id === me.id) || null;
+        setMySanta(updatedSanta);
+      }
     }, 5000);
     return () => clearInterval(interval);
   }, [room, me, loadMessages]);
@@ -927,7 +959,15 @@ export default function RoomClient({ code }: { code: string }) {
 
   async function handleUpdateGiftStatus(status: string) {
     if (!me) return;
-    await supabase.from('participants').update({ gift_status: status }).eq('id', me.id);
+    const { error } = await supabase
+      .from('participants')
+      .update({ gift_status: status })
+      .eq('id', me.id);
+
+    if (error) {
+      alert('Не удалось сохранить статус подарка: ' + error.message);
+      return;
+    }
     await loadRoomData();
   }
 
@@ -1323,6 +1363,11 @@ export default function RoomClient({ code }: { code: string }) {
 
   const currentGiftStepObj =
     GIFT_STEPS.find((s) => s.id === (me?.gift_status || 'thinking')) || GIFT_STEPS[0];
+
+  const normalizedSantaStatus =
+    mySanta?.gift_status === 'delivered' ? 'wrapped' : mySanta?.gift_status || 'thinking';
+  const currentSantaStep =
+    SANTA_STATUS_STEPS.find((s) => s.id === normalizedSantaStatus) || SANTA_STATUS_STEPS[0];
 
   const otherRoomOptions = otherRooms.filter((opt) => opt.room.id !== room.id);
 
@@ -1735,6 +1780,48 @@ export default function RoomClient({ code }: { code: string }) {
                   </div>
                 </div>
 
+                {/* Статус подарка от моего Тайного Санты (анонимно) */}
+                {mySanta && (
+                  <div className="bg-white border border-amber-900/10 rounded-3xl p-4 md:p-5 shadow-sm space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-extrabold text-[#154734] uppercase tracking-wider">
+                        <Gift className="w-4 h-4 text-[#D93829]" />
+                        <span>Твой Тайный Санта</span>
+                      </div>
+                      <span className="text-[11px] font-extrabold bg-amber-100 text-amber-950 px-2.5 py-0.5 rounded-full">
+                        {currentSantaStep.label}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-stone-600">{currentSantaStep.desc}</p>
+
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {SANTA_STATUS_STEPS.map((st) => {
+                        const isCurrent = normalizedSantaStatus === st.id;
+                        const isPassed =
+                          (normalizedSantaStatus === 'bought' && st.id === 'thinking') ||
+                          (normalizedSantaStatus === 'wrapped' &&
+                            (st.id === 'thinking' || st.id === 'bought'));
+
+                        return (
+                          <div
+                            key={st.id}
+                            className={`py-2 px-2 rounded-xl text-center text-[11px] font-bold border transition ${
+                              isCurrent
+                                ? 'bg-[#154734] text-white border-[#154734] shadow-sm'
+                                : isPassed
+                                ? 'bg-emerald-50 text-[#154734] border-emerald-200'
+                                : 'bg-stone-50 text-stone-400 border-stone-200/70'
+                            }`}
+                          >
+                            {st.label}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {targetAvoidItems.length > 0 && (
                   <div className="bg-rose-50/90 border border-rose-200/80 rounded-3xl p-4 md:p-5 space-y-2">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-900">
@@ -2041,6 +2128,15 @@ export default function RoomClient({ code }: { code: string }) {
                       {chatTab === 'to_target' ? t('chatTargetHint') : t('chatSantaHint')}
                     </p>
 
+                    {chatTab === 'to_santa' && mySanta && (
+                      <div className="flex items-center justify-between gap-2 bg-emerald-50/80 border border-emerald-200/80 px-3.5 py-2 rounded-xl text-xs">
+                        <span className="font-semibold text-stone-700">Статус твоего подарка:</span>
+                        <span className="font-extrabold text-[#154734]">
+                          {currentSantaStep.label}
+                        </span>
+                      </div>
+                    )}
+
                     {chatTab === 'to_target' && (
                       <div className="flex flex-wrap gap-1.5">
                         {(
@@ -2067,7 +2163,7 @@ export default function RoomClient({ code }: { code: string }) {
                       </div>
                     )}
 
-                    <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 max-h-64 md:max-h-96 overflow-y-auto space-y-2.5">
+                    <div className="bg-[#FAF6F0] border border-amber-900/10 rounded-2xl p-3.5 max-h-64 md:h-96 md:max-h-none overflow-y-auto space-y-2.5">
                       {activeChannelMessages.length === 0 ? (
                         <p className="text-xs text-stone-400 text-center py-8">{t('chatEmpty')}</p>
                       ) : (
