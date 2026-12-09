@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
 
 const pinAttempts = new Map<string, { count: number; lockedUntil: number }>();
@@ -115,13 +115,21 @@ async function ensureServerUser(
   return user;
 }
 
-export async function POST(
-  req: Request,
-  { params }: { params: Promise<{ code: string }> }
-) {
+export async function POST(req: NextRequest) {
   try {
-    const { code } = await params;
     const body = await req.json();
+    const code = String(
+      body.code ||
+        body.inviteCode ||
+        body.invite_code ||
+        req.nextUrl.searchParams.get('code') ||
+        ''
+    ).trim();
+
+    if (!code) {
+      return NextResponse.json({ error: 'Не указан код комнаты' }, { status: 400 });
+    }
+
     const { action, deviceToken, authUserId, authEmail } = body;
     const supabase = getSupabaseAdmin();
 
@@ -157,12 +165,14 @@ export async function POST(
       currentUser && room.organizer_user_id === currentUser.id
     );
 
-    // 1. Самостоятельный вход нового участника в лобби
     if (action === 'self_join') {
       const name = String(body.name || '').trim();
       const pin = String(body.pin || '').trim();
       if (!name) {
         return NextResponse.json({ error: 'Введите имя' }, { status: 400 });
+      }
+      if (!deviceToken) {
+        return NextResponse.json({ error: 'Нет токена устройства' }, { status: 400 });
       }
 
       const user = await ensureServerUser(
@@ -186,7 +196,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 2. Вход в существующую карточку участника (с проверкой ПИН-кода или бумажки)
     if (action === 'claim') {
       const { participantId, pin, paperTargetId } = body;
       const limitKey = `${room.id}:${participantId}`;
@@ -267,7 +276,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 3. Подтверждение своей бумажки организатором в режиме «Пары из жизни»
     if (action === 'confirm_paper_target') {
       const { paperTargetId } = body;
       if (!currentUser) {
@@ -304,7 +312,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 4. Сброс привязки устройства организатором
     if (action === 'reset_claim') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -328,8 +335,10 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 5. Добавление участника в лобби
     if (action === 'add_participant') {
+      if (!isOrganizer) {
+        return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
+      }
       const name = String(body.name || '').trim();
       const pin = String(body.pin || '').trim();
       if (!name) {
@@ -344,7 +353,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 6. Удаление участника из лобби
     if (action === 'remove_participant') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -357,8 +365,10 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 7. Добавление анти-пары
     if (action === 'add_exclusion') {
+      if (!isOrganizer) {
+        return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
+      }
       const { fromId, toId } = body;
       if (!fromId || !toId || fromId === toId) {
         return NextResponse.json({ error: 'Некорректная пара' }, { status: 400 });
@@ -380,7 +390,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 8. Жеребьёвка (draw) и Пережеребьёвка (reroll)
     if (action === 'draw' || action === 'reroll') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -428,7 +437,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 9. Добавление опоздавшего участника в существующий цикл без поломки пары
     if (action === 'insert_late') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -505,7 +513,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 10. Офлайн-круг: безопасный показ подопечного одному человеку
     if (action === 'offline_reveal') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -534,7 +541,6 @@ export async function POST(
       return NextResponse.json({ targetName: targetPerson?.name || '—' });
     }
 
-    // 11. Обновление настроек комнаты организатором
     if (action === 'update_room') {
       if (!isOrganizer) {
         return NextResponse.json({ error: 'Только для организатора' }, { status: 403 });
@@ -559,7 +565,6 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 12. Обновление статуса подарка (Выбираю / Купил / Упаковал)
     if (action === 'update_gift_status') {
       if (!currentUser) {
         return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
@@ -574,12 +579,11 @@ export async function POST(
       return NextResponse.json({ ok: true });
     }
 
-    // 13. Отправка сообщения в анонимный чат (групповой или личный)
     if (action === 'send_message') {
       if (!currentUser) {
         return NextResponse.json({ error: 'Не авторизован' }, { status: 401 });
       }
-      const cleanBody = String(body.body || '').trim();
+      const cleanBody = String(body.body || body.text || '').trim();
       if (!cleanBody) {
         return NextResponse.json({ error: 'Пустое сообщение' }, { status: 400 });
       }
@@ -595,7 +599,10 @@ export async function POST(
         return NextResponse.json({ error: 'Вы не участник комнаты' }, { status: 403 });
       }
 
-      const useGroup = Boolean(body.forceGroupChannel) || room.status === 'lobby';
+      const useGroup =
+        body.channel === 'group_lobby' ||
+        Boolean(body.forceGroupChannel) ||
+        room.status === 'lobby';
       const allowAfterDraw = Boolean(room.allow_group_chat_after_draw);
 
       if (useGroup) {
@@ -613,7 +620,14 @@ export async function POST(
         return NextResponse.json({ ok: true });
       }
 
-      const chatTab = body.chatTab;
+      const chatTab =
+        body.chatTab ||
+        (body.channel === 'santa_to_target'
+          ? 'to_target'
+          : body.channel === 'target_to_santa'
+          ? 'to_santa'
+          : 'to_target');
+
       if (chatTab === 'to_target') {
         if (!me.target_participant_id) {
           return NextResponse.json({ error: 'Подопечный не назначен' }, { status: 400 });
