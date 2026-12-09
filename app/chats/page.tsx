@@ -62,131 +62,44 @@ export default function GlobalChatsPage() {
     }));
   }
 
-  const loadAllChats = useCallback(async () => {
-    setLoading(true);
-    const deviceToken = getOrCreateDeviceToken();
+  const loadAllChats = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    try {
+      const deviceToken = getOrCreateDeviceToken();
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
 
-    const { data: user } = await supabase
-      .from('users')
-      .select('id')
-      .eq('device_token', deviceToken)
-      .maybeSingle();
+      const res = await fetch('/api/my-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deviceToken,
+          authUserId: authUser?.id || null,
+        }),
+      });
+      const data = await res.json();
+      const builtThreads = (data.threads as ThreadItem[]) || [];
 
-    if (!user) {
-      setThreads([]);
-      setLoading(false);
-      return;
+      setThreads(builtThreads);
+      setSelectedKey((prev) => {
+        if (prev && builtThreads.some((t) => t.key === prev)) return prev;
+        return builtThreads[0]?.key || null;
+      });
+    } catch {
+      if (!silent) setThreads([]);
+    } finally {
+      if (!silent) setLoading(false);
     }
-
-    const { data: myParts } = await supabase
-      .from('participants')
-      .select('*')
-      .eq('user_id', user.id);
-
-    if (!myParts || myParts.length === 0) {
-      setThreads([]);
-      setLoading(false);
-      return;
-    }
-
-    const roomIds = Array.from(new Set(myParts.map((p) => p.room_id)));
-
-    const [{ data: roomsData }, { data: allRoomParts }, { data: msgsData }] =
-      await Promise.all([
-        supabase.from('rooms').select('id, invite_code, title, status').in('id', roomIds),
-        supabase.from('participants').select('*').in('room_id', roomIds),
-        supabase
-          .from('anonymous_messages')
-          .select('*')
-          .in('room_id', roomIds)
-          .order('created_at', { ascending: true }),
-      ]);
-
-    const roomsMap = new Map<string, RoomInfo>();
-    for (const r of roomsData || []) {
-      roomsMap.set(r.id, r as RoomInfo);
-    }
-
-    const partsByRoom = new Map<string, ParticipantInfo[]>();
-    for (const p of (allRoomParts as ParticipantInfo[]) || []) {
-      const arr = partsByRoom.get(p.room_id) || [];
-      arr.push(p);
-      partsByRoom.set(p.room_id, arr);
-    }
-
-    const allMsgs = (msgsData as ChatMessage[]) || [];
-    const builtThreads: ThreadItem[] = [];
-
-    for (const me of myParts as ParticipantInfo[]) {
-      const room = roomsMap.get(me.room_id);
-      if (!room || room.status !== 'drawn') continue;
-
-      const roomParts = partsByRoom.get(room.id) || [];
-      const targetPart = me.target_participant_id
-        ? roomParts.find((p) => p.id === me.target_participant_id) || null
-        : null;
-      const santaPart = roomParts.find((p) => p.target_participant_id === me.id) || null;
-
-      if (targetPart) {
-        const santaMsgs = allMsgs.filter(
-          (m) =>
-            m.room_id === room.id &&
-            ((m.channel === 'santa_to_target' && m.sender_participant_id === me.id) ||
-              (m.channel === 'target_to_santa' && m.recipient_participant_id === me.id))
-        );
-
-        builtThreads.push({
-          key: `${room.id}:as_santa`,
-          room,
-          me,
-          role: 'as_santa',
-          counterpartParticipantId: targetPart.id,
-          targetName: targetPart.name,
-          title: 'Чат с подопечным',
-          hint: `Группа «${room.title}»`,
-          subtitle: `Подсказка: группа «${room.title}» • Имя скрыто`,
-          messages: santaMsgs,
-        });
-      }
-
-      if (santaPart) {
-        const targetMsgs = allMsgs.filter(
-          (m) =>
-            m.room_id === room.id &&
-            ((m.channel === 'target_to_santa' && m.sender_participant_id === me.id) ||
-              (m.channel === 'santa_to_target' && m.recipient_participant_id === me.id))
-        );
-
-        builtThreads.push({
-          key: `${room.id}:as_target`,
-          room,
-          me,
-          role: 'as_target',
-          counterpartParticipantId: santaPart.id,
-          targetName: null,
-          title: 'Мой Тайный Санта',
-          hint: `Группа «${room.title}»`,
-          subtitle: `Подсказка: группа «${room.title}» • Анонимно`,
-          messages: targetMsgs,
-        });
-      }
-    }
-
-    setThreads(builtThreads);
-    setSelectedKey((prev) => {
-      if (prev && builtThreads.some((t) => t.key === prev)) return prev;
-      return builtThreads[0]?.key || null;
-    });
-    setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadAllChats();
+    loadAllChats(false);
   }, [loadAllChats]);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      loadAllChats();
+      loadAllChats(true);
     }, 6000);
     return () => clearInterval(interval);
   }, [loadAllChats]);
@@ -203,20 +116,31 @@ export default function GlobalChatsPage() {
     setSending(true);
 
     try {
-      const channel =
-        activeThread.role === 'as_santa' ? 'santa_to_target' : 'target_to_santa';
+      const deviceToken = getOrCreateDeviceToken();
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
 
-      const { error } = await supabase.from('anonymous_messages').insert({
-        room_id: activeThread.room.id,
-        sender_participant_id: activeThread.me.id,
-        recipient_participant_id: activeThread.counterpartParticipantId,
-        channel,
-        body: replyText.trim(),
+      const chatTab = activeThread.role === 'as_santa' ? 'to_target' : 'to_santa';
+
+      const res = await fetch(`/api/room/${activeThread.room.invite_code}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'send_message',
+          deviceToken,
+          authUserId: authUser?.id || null,
+          body: replyText.trim(),
+          forceGroupChannel: false,
+          chatTab,
+        }),
       });
 
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Ошибка отправки');
+
       setReplyText('');
-      await loadAllChats();
+      await loadAllChats(true);
     } catch (err: any) {
       alert('Ошибка отправки: ' + err.message);
     } finally {

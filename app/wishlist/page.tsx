@@ -58,85 +58,55 @@ export default function GlobalWishlistPage() {
 
   const loadWishlistData = useCallback(async () => {
     setLoading(true);
-    const deviceToken = getOrCreateDeviceToken();
+    try {
+      const deviceToken = getOrCreateDeviceToken();
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
 
-    const { data: user } = await supabase
-      .from('users')
-      .select('id')
-      .eq('device_token', deviceToken)
-      .maybeSingle();
+      const res = await fetch('/api/my-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deviceToken,
+          authUserId: authUser?.id || null,
+        }),
+      });
+      const data = await res.json();
 
-    if (!user) {
-      setRooms([]);
-      setItems([]);
-      setLoading(false);
-      return;
-    }
+      const briefs: RoomBrief[] = (data.rooms || []).map((r: any) => ({
+        id: r.id,
+        invite_code: r.invite_code,
+        title: r.title,
+        participantId: r.participantId,
+      }));
 
-    const { data: myParts } = await supabase
-      .from('participants')
-      .select('id, room_id')
-      .eq('user_id', user.id);
+      setRooms(briefs);
+      setSelectedRoomId((prev) => prev || briefs[0]?.id || '');
+      setCopyTargetRoomId((prev) => prev || briefs[0]?.id || '');
 
-    if (!myParts || myParts.length === 0) {
-      setRooms([]);
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-
-    const roomIds = Array.from(new Set(myParts.map((p) => p.room_id)));
-    const partIds = myParts.map((p) => p.id);
-
-    const [{ data: roomsData }, { data: wishData }] = await Promise.all([
-      supabase.from('rooms').select('id, invite_code, title').in('id', roomIds),
-      supabase
-        .from('wishlist_items')
-        .select('*')
-        .in('participant_id', partIds)
-        .order('created_at', { ascending: false }),
-    ]);
-
-    const roomById = new Map<string, { id: string; invite_code: string; title: string }>();
-    for (const r of roomsData || []) {
-      roomById.set(r.id, r);
-    }
-
-    const partToRoom = new Map<string, string>();
-    for (const p of myParts) {
-      partToRoom.set(p.id, p.room_id);
-    }
-
-    const briefs: RoomBrief[] = [];
-    for (const p of myParts) {
-      const r = roomById.get(p.room_id);
-      if (r) {
-        briefs.push({
-          id: r.id,
-          invite_code: r.invite_code,
-          title: r.title,
-          participantId: p.id,
-        });
+      const roomByPartId = new Map<string, RoomBrief>();
+      for (const b of briefs) {
+        roomByPartId.set(b.participantId, b);
       }
+
+      const enriched: GlobalWishItem[] = (data.wishes || []).map((w: any) => {
+        const rInfo = roomByPartId.get(w.participant_id);
+        return {
+          ...w,
+          room_id: rInfo?.id || '',
+          room_title: rInfo?.title || 'Комната',
+          invite_code: rInfo?.invite_code || '',
+        };
+      });
+
+      setItems(enriched);
+    } catch {
+      setRooms([]);
+      setItems([]);
+    } finally {
+      setLoading(false);
     }
-
-    setRooms(briefs);
-    setSelectedRoomId((prev) => prev || briefs[0]?.id || '');
-    setCopyTargetRoomId((prev) => prev || briefs[0]?.id || '');
-
-    const enriched: GlobalWishItem[] = (wishData || []).map((w: any) => {
-      const rId = partToRoom.get(w.participant_id) || '';
-      const rInfo = roomById.get(rId);
-      return {
-        ...w,
-        room_id: rId,
-        room_title: rInfo?.title || 'Комната',
-        invite_code: rInfo?.invite_code || '',
-      };
-    });
-
-    setItems(enriched);
-    setLoading(false);
   }, []);
 
   useEffect(() => {

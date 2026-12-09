@@ -26,20 +26,6 @@ interface RoomSummary {
   has_target: boolean;
 }
 
-interface ParticipantRow {
-  id: string;
-  room_id: string;
-  gift_status: string;
-  target_participant_id: string | null;
-}
-
-interface RoomRow {
-  id: string;
-  invite_code: string;
-  title: string;
-  status: string;
-}
-
 interface TelegramUserData {
   id: number;
   first_name: string;
@@ -88,83 +74,34 @@ export default function ProfilePage() {
     const token = getOrCreateDeviceToken();
     setDeviceToken(token);
 
-    let user = syncedUser;
-
-    if (!user) {
-      const { data: byDevice } = await supabase
-        .from('users')
-        .select('*')
-        .eq('device_token', token)
-        .maybeSingle();
-      user = byDevice || null;
-    }
-
-    if (!user && detectedTgUser) {
-      const { data: byTg } = await supabase
-        .from('users')
-        .select('*')
-        .eq('telegram_id', String(detectedTgUser.id))
-        .maybeSingle();
-      user = byTg || null;
-    }
-
     const fallbackName = detectedTgUser
       ? [detectedTgUser.first_name, detectedTgUser.last_name].filter(Boolean).join(' ')
       : '';
 
-    if (user) {
-      setUserId(user.id);
-      setDisplayName(user.display_name || fallbackName);
+    try {
+      const res = await fetch('/api/my-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deviceToken: token,
+          authUserId: authUser?.id || null,
+          telegramId: detectedTgUser?.id || null,
+        }),
+      });
+      const data = await res.json();
 
-      if (detectedTgUser && !user.telegram_id) {
-        await supabase
-          .from('users')
-          .update({ telegram_id: String(detectedTgUser.id) })
-          .eq('id', user.id);
-      }
-
-      const { data: myParts } = await supabase
-        .from('participants')
-        .select('id, room_id, gift_status, target_participant_id')
-        .eq('user_id', user.id);
-
-      const parts = (myParts as ParticipantRow[]) || [];
-      if (parts.length > 0) {
-        const roomIds = Array.from(new Set(parts.map((p: ParticipantRow) => p.room_id)));
-        const partIds = parts.map((p: ParticipantRow) => p.id);
-
-        const [{ data: roomsData }, { data: wishesData }] = await Promise.all([
-          supabase.from('rooms').select('id, invite_code, title, status').in('id', roomIds),
-          supabase.from('wishlist_items').select('id').in('participant_id', partIds),
-        ]);
-
-        const roomMap = new Map<string, RoomRow>();
-        for (const r of (roomsData as RoomRow[]) || []) {
-          roomMap.set(r.id, r);
-        }
-
-        const summaries: RoomSummary[] = [];
-        for (const p of parts) {
-          const r = roomMap.get(p.room_id);
-          if (r) {
-            summaries.push({
-              id: r.id,
-              invite_code: r.invite_code,
-              title: r.title,
-              status: r.status,
-              gift_status: p.gift_status,
-              has_target: Boolean(p.target_participant_id),
-            });
-          }
-        }
-
-        setRooms(summaries);
-        setTotalWishes((wishesData || []).length);
+      if (data.user) {
+        setUserId(data.user.id);
+        setDisplayName(data.user.display_name || fallbackName);
+        setRooms((data.rooms as RoomSummary[]) || []);
+        setTotalWishes((data.wishes || []).length);
       } else {
+        setUserId(null);
+        setDisplayName(fallbackName);
         setRooms([]);
         setTotalWishes(0);
       }
-    } else {
+    } catch {
       setUserId(null);
       setDisplayName(fallbackName);
       setRooms([]);
