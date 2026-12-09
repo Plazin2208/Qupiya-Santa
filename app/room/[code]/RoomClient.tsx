@@ -36,6 +36,8 @@ import {
   Share2,
   Download,
   AlertTriangle,
+  RotateCcw,
+  UserCheck,
 } from 'lucide-react';
 import { supabase, getOrCreateDeviceToken } from '../../../lib/supabase';
 import { useLanguage } from '../../../components/LanguageProvider';
@@ -46,6 +48,7 @@ interface Room {
   title: string;
   budget_kzt: number | null;
   mode: string;
+  custom_pairs_source?: 'organizer' | 'self_pick' | null;
   transition_to_online: boolean;
   require_pin: boolean;
   status: string;
@@ -198,11 +201,14 @@ export default function RoomClient({ code }: { code: string }) {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [santasRevealed, setSantasRevealed] = useState(false);
 
-  // Вход в комнату
+  // Экран входа и привязки профиля
   const [joinName, setJoinName] = useState('');
   const [joinPin, setJoinPin] = useState('');
   const [selectedExistingId, setSelectedExistingId] = useState('');
+  const [selectedPaperTargetId, setSelectedPaperTargetId] = useState('');
+  const [forceNewJoinInLobby, setForceNewJoinInLobby] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [resettingParticipantId, setResettingParticipantId] = useState<string | null>(null);
 
   // Добавление участника организатором
   const [newMemberName, setNewMemberName] = useState('');
@@ -248,6 +254,31 @@ export default function RoomClient({ code }: { code: string }) {
   const [sendingMsg, setSendingMsg] = useState(false);
   const [togglingGroupChat, setTogglingGroupChat] = useState(false);
 
+  const resolveCurrentUser = useCallback(async () => {
+    const deviceToken = getOrCreateDeviceToken();
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+
+    if (authUser) {
+      const { data: byAuth } = await supabase
+        .from('users')
+        .select('id, display_name')
+        .eq('auth_user_id', authUser.id)
+        .maybeSingle();
+
+      if (byAuth) return byAuth;
+    }
+
+    const { data: byDevice } = await supabase
+      .from('users')
+      .select('id, display_name')
+      .eq('device_token', deviceToken)
+      .maybeSingle();
+
+    return byDevice || null;
+  }, []);
+
   const loadMessages = useCallback(
     async (roomId: string, myPartId: string, roomStatus: string, allowAfterDraw: boolean) => {
       const queries: PromiseLike<ChatMessage[]>[] = [];
@@ -292,12 +323,7 @@ export default function RoomClient({ code }: { code: string }) {
     if (!code) return;
     setLoading(true);
 
-    const deviceToken = getOrCreateDeviceToken();
-    const { data: user } = await supabase
-      .from('users')
-      .select('id, display_name')
-      .eq('device_token', deviceToken)
-      .maybeSingle();
+    const user = await resolveCurrentUser();
 
     if (user) {
       setCurrentUserId(user.id);
@@ -406,7 +432,7 @@ export default function RoomClient({ code }: { code: string }) {
     }
 
     setLoading(false);
-  }, [code, loadMessages]);
+  }, [code, loadMessages, resolveCurrentUser]);
 
   useEffect(() => {
     loadRoomData();
@@ -580,6 +606,23 @@ export default function RoomClient({ code }: { code: string }) {
 
   async function ensureUser(name: string) {
     const deviceToken = getOrCreateDeviceToken();
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+
+    if (authUser) {
+      const { data: byAuth } = await supabase
+        .from('users')
+        .select('*')
+        .eq('auth_user_id', authUser.id)
+        .maybeSingle();
+
+      if (byAuth) {
+        setCurrentUserId(byAuth.id);
+        return byAuth;
+      }
+    }
+
     let { data: user } = await supabase
       .from('users')
       .select('*')
@@ -587,17 +630,45 @@ export default function RoomClient({ code }: { code: string }) {
       .maybeSingle();
 
     if (!user) {
+      const insertPayload: Record<string, any> = {
+        device_token: deviceToken,
+        display_name: name.trim(),
+      };
+      if (authUser) {
+        insertPayload.auth_user_id = authUser.id;
+        insertPayload.email = authUser.email ?? null;
+      }
+
       const { data: created, error } = await supabase
         .from('users')
-        .insert({ device_token: deviceToken, display_name: name.trim() })
+        .insert(insertPayload)
         .select()
         .single();
       if (error) throw error;
       user = created;
+    } else if (authUser && !user.auth_user_id) {
+      const { data: linked } = await supabase
+        .from('users')
+        .update({
+          auth_user_id: authUser.id,
+          email: authUser.email ?? user.email,
+        })
+        .eq('id', user.id)
+        .select()
+        .single();
+      if (linked) user = linked;
     }
+
     setCurrentUserId(user.id);
     return user;
   }
+
+  // Занятые получатели (для Варианта Б «Пары из жизни», чтобы двое не выбрали одного человека)
+  const takenTargetIds = new Set(
+    participants
+      .map((p) => p.target_participant_id)
+      .filter((id): id is string => Boolean(id))
+  );
 
   async function handleSelfJoin(e: React.FormEvent) {
     e.preventDefault();
@@ -609,11 +680,13 @@ export default function RoomClient({ code }: { code: string }) {
         room_id: room.id,
         user_id: user.id,
         name: joinName.trim(),
-        pin_code: joinPin.trim() ? joinPin.trim() : null,
+        pin_code: room.require_pin && joinPin.trim() ? joinPin.trim() : null,
         is_claimed: true,
         claimed_at: new Date().toISOString(),
       });
       if (error) throw error;
+      setJoinPin('');
+      setForceNewJoinInLobby(false);
       await loadRoomData();
     } catch (err: any) {
       alert('Ошибка входа: ' + err.message);
@@ -628,7 +701,19 @@ export default function RoomClient({ code }: { code: string }) {
     const candidate = participants.find((p) => p.id === selectedExistingId);
     if (!candidate) return;
 
-    if (candidate.pin_code && candidate.pin_code !== joinPin.trim()) {
+    const isSelfPick =
+      room.mode === 'custom_pairs' && room.custom_pairs_source === 'self_pick';
+
+    if (isSelfPick) {
+      if (!selectedPaperTargetId || selectedPaperTargetId === candidate.id) {
+        alert('Выбери из списка того, кто выпал тебе на бумажке.');
+        return;
+      }
+      if (takenTargetIds.has(selectedPaperTargetId)) {
+        alert('Этого участника уже отметил другой игрок. Проверь свою бумажку.');
+        return;
+      }
+    } else if (candidate.pin_code && candidate.pin_code !== joinPin.trim()) {
       alert('Неверный 4-значный ПИН-код!');
       return;
     }
@@ -636,20 +721,89 @@ export default function RoomClient({ code }: { code: string }) {
     setJoining(true);
     try {
       const user = await ensureUser(candidate.name);
+      const updatePayload: Record<string, any> = {
+        user_id: user.id,
+        is_claimed: true,
+        claimed_at: new Date().toISOString(),
+      };
+
+      if (isSelfPick) {
+        updatePayload.target_participant_id = selectedPaperTargetId;
+      }
+
       const { error } = await supabase
         .from('participants')
-        .update({
-          user_id: user.id,
-          is_claimed: true,
-          claimed_at: new Date().toISOString(),
-        })
+        .update(updatePayload)
         .eq('id', candidate.id);
       if (error) throw error;
+
+      setSelectedExistingId('');
+      setSelectedPaperTargetId('');
+      setJoinPin('');
       await loadRoomData();
     } catch (err: any) {
       alert('Ошибка привязки профиля: ' + err.message);
     } finally {
       setJoining(false);
+    }
+  }
+
+  // Если создатель комнаты сам играет в Варианте Б — он указывает свою бумажку сразу внутри комнаты
+  async function handleConfirmMyPaperTarget(e: React.FormEvent) {
+    e.preventDefault();
+    if (!room || !me || !selectedPaperTargetId) return;
+    if (selectedPaperTargetId === me.id || takenTargetIds.has(selectedPaperTargetId)) {
+      alert('Выбери свободного участника из списка.');
+      return;
+    }
+
+    setJoining(true);
+    try {
+      const { error } = await supabase
+        .from('participants')
+        .update({ target_participant_id: selectedPaperTargetId })
+        .eq('id', me.id);
+      if (error) throw error;
+
+      setSelectedPaperTargetId('');
+      setActiveSection('target');
+      await loadRoomData();
+    } catch (err: any) {
+      alert('Ошибка сохранения пары: ' + err.message);
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  // Сброс привязки организатором, если кто-то случайно нажал не на своё имя
+  async function handleResetClaim(participant: Participant) {
+    if (!room) return;
+    if (!window.confirm(`Сбросить привязку устройства для «${participant.name}»?`)) {
+      return;
+    }
+
+    setResettingParticipantId(participant.id);
+    try {
+      const resetPayload: Record<string, any> = {
+        user_id: null,
+        is_claimed: false,
+        claimed_at: null,
+      };
+      if (room.mode === 'custom_pairs' && room.custom_pairs_source === 'self_pick') {
+        resetPayload.target_participant_id = null;
+      }
+
+      const { error } = await supabase
+        .from('participants')
+        .update(resetPayload)
+        .eq('id', participant.id);
+
+      if (error) throw error;
+      await loadRoomData();
+    } catch (err: any) {
+      alert('Не удалось сбросить вход: ' + err.message);
+    } finally {
+      setResettingParticipantId(null);
     }
   }
 
@@ -1054,6 +1208,11 @@ export default function RoomClient({ code }: { code: string }) {
     ? participants.find((p) => p.id === passPerson.target_participant_id) || null
     : null;
   const unclaimedParticipants = participants.filter((p) => !p.is_claimed);
+  const selectedCandidate =
+    unclaimedParticipants.find((p) => p.id === selectedExistingId) || null;
+  const isCustomPairsSelfPick =
+    room.mode === 'custom_pairs' && room.custom_pairs_source === 'self_pick';
+
   const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/room/${code}` : '';
   const roomBadgeText = `${room.title} • ${room.invite_code}`;
 
@@ -1067,6 +1226,12 @@ export default function RoomClient({ code }: { code: string }) {
     ? `${room.budget_kzt.toLocaleString('ru-RU')} ₸`
     : t('noBudget');
   const statusSummaryText = room.status === 'drawn' ? t('statusDrawn') : t('statusLobby');
+  const modeLabelText =
+    room.mode === 'custom_pairs'
+      ? 'Пары из жизни'
+      : room.mode === 'offline_hybrid'
+      ? t('modeOffline')
+      : t('modeOnline');
 
   async function handleShareSummaryCard() {
     if (!room) return;
@@ -1442,7 +1607,7 @@ export default function RoomClient({ code }: { code: string }) {
 
         {/* Основная двухколоночная сетка для ноутбуков */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-          {/* ЛЕВАЯ КОЛОНКА (липкая на ноутбуке): компактная шапка комнаты, таймер, вход */}
+          {/* ЛЕВАЯ КОЛОНКА (липкая на ноутбуке): шапка комнаты, таймер, экран входа и привязки */}
           <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
             {/* КОМПАКТНАЯ ШАПКА КОМНАТЫ */}
             <section className="rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-4 md:p-5 shadow-md border border-amber-300/25 space-y-3">
@@ -1452,7 +1617,7 @@ export default function RoomClient({ code }: { code: string }) {
                     {room.title}
                   </h1>
                   <p className="text-[11px] text-emerald-100/80 mt-0.5">
-                    {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
+                    {modeLabelText} •{' '}
                     <span className="font-mono text-amber-200">{room.invite_code}</span>
                   </p>
                 </div>
@@ -1487,6 +1652,45 @@ export default function RoomClient({ code }: { code: string }) {
                 </div>
               )}
             </section>
+
+            {/* Карточка для создателя комнаты в Варианте Б («Пары из жизни» — самостоятельный выбор), если он тоже играет */}
+            {me && isCustomPairsSelfPick && !me.target_participant_id && (
+              <form
+                onSubmit={handleConfirmMyPaperTarget}
+                className="bg-amber-50/95 border-2 border-amber-300/90 rounded-3xl p-5 shadow-sm space-y-3"
+              >
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                  <UserCheck className="w-4 h-4 text-[#D93829]" />
+                  <span>Привязка пары с бумажки</span>
+                </div>
+                <p className="text-xs text-stone-700">
+                  Ты вошёл как <span className="font-bold">{me.name}</span>. Отметь, кто выпал тебе
+                  на бумажке, чтобы открыть вишлист и анонимный чат подопечного.
+                </p>
+                <select
+                  required
+                  value={selectedPaperTargetId}
+                  onChange={(e) => setSelectedPaperTargetId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-amber-300 text-sm bg-white"
+                >
+                  <option value="">— Выбери своего подопечного —</option>
+                  {participants
+                    .filter((p) => p.id !== me.id && !takenTargetIds.has(p.id))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={joining || !selectedPaperTargetId}
+                  className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] hover:brightness-105 disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-xs shadow-sm transition"
+                >
+                  {joining ? 'Сохраняем...' : 'Сохранить моего подопечного 🎁'}
+                </button>
+              </form>
+            )}
 
             {/* Таймер до дня вручения */}
             {(exchangeDate || isOrganizer) && (
@@ -1559,15 +1763,131 @@ export default function RoomClient({ code }: { code: string }) {
               </div>
             )}
 
-            {/* Форма входа в комнату для нового игрока */}
+            {/* ЭКРАН ВХОДА И ПРИВЯЗКИ ПРОФИЛЯ (!me) */}
             {!me && (
-              <div className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
-                {room.mode === 'online' ? (
-                  <form onSubmit={handleSelfJoin} className="space-y-3">
-                    <h2 className="font-extrabold text-base">Запишись в игру</h2>
-                    <p className="text-xs text-stone-500">
-                      Укажи имя, под которым тебя узнают друзья или одноклассники.
+              <section className="bg-white border border-amber-900/10 rounded-3xl p-5 shadow-sm space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-[#154734] bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
+                      <UserCheck className="w-3 h-3" />
+                      <span>Вход и привязка</span>
+                    </span>
+                    <h2 className="font-extrabold text-base md:text-lg text-stone-900 pt-1">
+                      Вход в комнату «{room.title}»
+                    </h2>
+                    <p className="text-xs text-stone-500 leading-relaxed">
+                      {room.mode === 'custom_pairs'
+                        ? isCustomPairsSelfPick
+                          ? 'Выбери своё имя и отметь, кто выпал тебе на бумажке.'
+                          : 'Найди своё имя в списке участников — пара уже настроена организатором.'
+                        : unclaimedParticipants.length > 0 && !forceNewJoinInLobby
+                        ? 'Выбери своё имя из списка участников, чтобы закрепить профиль за этим устройством.'
+                        : 'Укажи имя, под которым тебя узнают друзья или одноклассники.'}
                     </p>
+                  </div>
+                </div>
+
+                {unclaimedParticipants.length > 0 && !forceNewJoinInLobby ? (
+                  <form onSubmit={handleClaimExisting} className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-bold text-stone-700">
+                        {isCustomPairsSelfPick ? '1. Кто ты из списка?' : 'Выбери своё имя'}
+                      </label>
+                      <select
+                        required
+                        value={selectedExistingId}
+                        onChange={(e) => {
+                          setSelectedExistingId(e.target.value);
+                          setSelectedPaperTargetId('');
+                          setJoinPin('');
+                        }}
+                        className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white"
+                      >
+                        <option value="">— Выбери своё имя —</option>
+                        {unclaimedParticipants.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Шаг 2 появляется только в Варианте Б («Пары из жизни» — самостоятельный выбор) */}
+                    {isCustomPairsSelfPick && selectedExistingId && (
+                      <div className="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 space-y-2">
+                        <label className="block text-xs font-extrabold text-stone-800">
+                          2. Кому ты даришь подарок (с бумажки)?
+                        </label>
+                        <select
+                          required
+                          value={selectedPaperTargetId}
+                          onChange={(e) => setSelectedPaperTargetId(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white"
+                        >
+                          <option value="">— Выбери своего подопечного —</option>
+                          {participants
+                            .filter(
+                              (p) => p.id !== selectedExistingId && !takenTargetIds.has(p.id)
+                            )
+                            .map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                        </select>
+                        <p className="text-[11px] text-stone-500">
+                          Уже занятые другими игроками имена скрыты автоматически.
+                        </p>
+                      </div>
+                    )}
+
+                    {/* ПИН-код показываем только если он задан у выбранного участника */}
+                    {selectedCandidate?.pin_code && (
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-bold text-stone-700">
+                          4-значный ПИН-код
+                        </label>
+                        <input
+                          type="password"
+                          inputMode="numeric"
+                          maxLength={4}
+                          required
+                          placeholder={t('offlinePinPlaceholder')}
+                          value={joinPin}
+                          onChange={(e) => setJoinPin(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm tracking-widest"
+                        />
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={
+                        joining ||
+                        !selectedExistingId ||
+                        (isCustomPairsSelfPick && !selectedPaperTargetId)
+                      }
+                      className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] hover:brightness-105 disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-sm shadow-sm transition"
+                    >
+                      {joining ? 'Привязываем профиль...' : 'Это я — войти в игру 🎄'}
+                    </button>
+
+                    {room.status === 'lobby' && room.mode === 'online' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedExistingId('');
+                          setSelectedPaperTargetId('');
+                          setForceNewJoinInLobby(true);
+                        }}
+                        className="w-full text-center text-xs font-bold text-stone-500 hover:text-[#154734] pt-1 transition"
+                      >
+                        Меня нет в списке — записаться как новый участник
+                      </button>
+                    )}
+                  </form>
+                ) : room.status === 'lobby' ? (
+                  <form onSubmit={handleSelfJoin} className="space-y-3">
                     <input
                       type="text"
                       required
@@ -1576,52 +1896,49 @@ export default function RoomClient({ code }: { code: string }) {
                       onChange={(e) => setJoinName(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/60 text-sm"
                     />
-                    <button
-                      type="submit"
-                      disabled={joining}
-                      className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] text-white font-bold py-3 rounded-2xl text-sm shadow-sm"
-                    >
-                      {joining ? 'Входим...' : 'Войти в комнату 🎄'}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleClaimExisting} className="space-y-3">
-                    <h2 className="font-extrabold text-base">Найди себя в списке</h2>
-                    <p className="text-xs text-stone-500">
-                      Выбери своё имя после офлайн-круга, чтобы закрепить профиль за устройством.
-                    </p>
-                    <select
-                      value={selectedExistingId}
-                      onChange={(e) => setSelectedExistingId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm bg-white"
-                    >
-                      <option value="">— Выбери своё имя —</option>
-                      {unclaimedParticipants.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
+
                     {room.require_pin && (
                       <input
                         type="password"
+                        inputMode="numeric"
                         maxLength={4}
-                        placeholder={t('offlinePinPlaceholder')}
+                        placeholder="Придумай 4-значный ПИН (необязательно)"
                         value={joinPin}
                         onChange={(e) => setJoinPin(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-2xl border border-stone-200 bg-stone-50/60 text-sm"
                       />
                     )}
+
                     <button
                       type="submit"
-                      disabled={joining || !selectedExistingId}
-                      className="w-full bg-[#154734] hover:bg-[#103829] disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-sm"
+                      disabled={joining || !joinName.trim()}
+                      className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] hover:brightness-105 disabled:opacity-50 text-white font-bold py-3 rounded-2xl text-sm shadow-sm transition"
                     >
-                      {joining ? 'Привязываем...' : 'Забрать мой профиль'}
+                      {joining ? 'Входим...' : 'Войти в комнату 🎄'}
                     </button>
+
+                    {unclaimedParticipants.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setForceNewJoinInLobby(false)}
+                        className="w-full text-center text-xs font-bold text-[#154734] hover:underline pt-1"
+                      >
+                        ← Выбрать своё имя из готового списка ({unclaimedParticipants.length})
+                      </button>
+                    )}
                   </form>
+                ) : (
+                  <div className="text-xs text-stone-600 bg-stone-50 p-3.5 rounded-2xl border border-stone-200/80 space-y-1.5">
+                    <p className="font-bold text-stone-800">
+                      Все профили участников в этой комнате уже заняты
+                    </p>
+                    <p>
+                      Если кто-то случайно выбрал твоё имя, попроси организатора нажать «Сбросить
+                      вход» во вкладке «Участники».
+                    </p>
+                  </div>
                 )}
-              </div>
+              </section>
             )}
           </div>
 
@@ -2719,6 +3036,18 @@ export default function RoomClient({ code }: { code: string }) {
                             title="Привязал устройство"
                           />
                         )}
+                        {isOrganizer && p.is_claimed && p.id !== me?.id && (
+                          <button
+                            type="button"
+                            disabled={resettingParticipantId === p.id}
+                            onClick={() => handleResetClaim(p)}
+                            className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-stone-500 hover:text-[#D93829] ml-1 underline"
+                            title="Освободить имя, если кто-то вошёл по ошибке"
+                          >
+                            <RotateCcw className="w-2.5 h-2.5" />
+                            <span>Сбросить вход</span>
+                          </button>
+                        )}
                         {room.status === 'lobby' &&
                           isOrganizer &&
                           p.user_id !== currentUserId && (
@@ -2792,7 +3121,7 @@ export default function RoomClient({ code }: { code: string }) {
                   )}
                 </div>
 
-                {/* ПОЛНАЯ КАРТОЧКА СВОДКИ КОМНАТЫ (перенесена во вкладку «Участники») */}
+                {/* ПОЛНАЯ КАРТОЧКА СВОДКИ КОМНАТЫ */}
                 <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#154734] via-[#1B5840] to-[#0E3123] text-white p-5 md:p-6 shadow-lg border border-amber-300/25 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 bg-white/10 px-3 py-1 rounded-full">
@@ -2806,7 +3135,7 @@ export default function RoomClient({ code }: { code: string }) {
                   <div>
                     <h3 className="text-lg md:text-xl font-extrabold leading-snug">{room.title}</h3>
                     <p className="text-xs text-emerald-100/80 mt-0.5">
-                      {room.mode === 'offline_hybrid' ? t('modeOffline') : t('modeOnline')} •{' '}
+                      {modeLabelText} •{' '}
                       <span className="font-mono text-amber-200">{room.invite_code}</span>
                     </p>
                   </div>
