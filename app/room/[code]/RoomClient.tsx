@@ -63,7 +63,7 @@ interface Participant {
   room_id: string;
   user_id: string | null;
   name: string;
-  pin_code: string | null;
+  has_pin?: boolean;
   is_claimed: boolean;
   excluded_participant_ids: string[];
   target_participant_id: string | null;
@@ -126,41 +126,6 @@ const SANTA_STATUS_STEPS = [
 
 const AUTO_HIDE_SECONDS = 10;
 
-function buildValidCycle(
-  list: { id: string; excluded_participant_ids?: string[] | null }[]
-): string[] | null {
-  const n = list.length;
-  if (n < 3) return null;
-
-  const ids = list.map((p) => p.id);
-  const exclMap = new Map<string, Set<string>>();
-  for (const p of list) {
-    exclMap.set(p.id, new Set(p.excluded_participant_ids || []));
-  }
-
-  for (let attempt = 0; attempt < 500; attempt++) {
-    const shuffled = [...ids];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-
-    let valid = true;
-    for (let i = 0; i < n; i++) {
-      const giver = shuffled[i];
-      const receiver = shuffled[(i + 1) % n];
-      if (giver === receiver || exclMap.get(giver)?.has(receiver)) {
-        valid = false;
-        break;
-      }
-    }
-
-    if (valid) return shuffled;
-  }
-
-  return null;
-}
-
 function formatDateInputValue(isoOrDate?: string | null): string {
   if (!isoOrDate) return '';
   const d = new Date(isoOrDate);
@@ -180,6 +145,7 @@ export default function RoomClient({ code }: { code: string }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [otherRooms, setOtherRooms] = useState<UserRoomOption[]>([]);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [serverTakenTargetIds, setServerTakenTargetIds] = useState<string[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [me, setMe] = useState<Participant | null>(null);
   const [target, setTarget] = useState<Participant | null>(null);
@@ -221,6 +187,7 @@ export default function RoomClient({ code }: { code: string }) {
   const [offlineCircleOpen, setOfflineCircleOpen] = useState(false);
   const [passIndex, setPassIndex] = useState(0);
   const [revealedInPass, setRevealedInPass] = useState(false);
+  const [passTargetName, setPassTargetName] = useState<string | null>(null);
   const [passPinInput, setPassPinInput] = useState('');
   const [showQrForCurrent, setShowQrForCurrent] = useState(false);
   const [hideCountdown, setHideCountdown] = useState(AUTO_HIDE_SECONDS);
@@ -254,188 +221,94 @@ export default function RoomClient({ code }: { code: string }) {
   const [sendingMsg, setSendingMsg] = useState(false);
   const [togglingGroupChat, setTogglingGroupChat] = useState(false);
 
-  const resolveCurrentUser = useCallback(async () => {
+  const getAuthContext = useCallback(async () => {
     const deviceToken = getOrCreateDeviceToken();
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
-
-    if (authUser) {
-      const { data: byAuth } = await supabase
-        .from('users')
-        .select('id, display_name')
-        .eq('auth_user_id', authUser.id)
-        .maybeSingle();
-
-      if (byAuth) return byAuth;
-    }
-
-    const { data: byDevice } = await supabase
-      .from('users')
-      .select('id, display_name')
-      .eq('device_token', deviceToken)
-      .maybeSingle();
-
-    return byDevice || null;
+    return {
+      deviceToken,
+      authUserId: authUser?.id || null,
+      authEmail: authUser?.email || null,
+    };
   }, []);
 
-  const loadMessages = useCallback(
-    async (roomId: string, myPartId: string, roomStatus: string, allowAfterDraw: boolean) => {
-      const queries: PromiseLike<ChatMessage[]>[] = [];
-
-      if (roomStatus === 'lobby' || allowAfterDraw) {
-        queries.push(
-          supabase
-            .from('anonymous_messages')
-            .select('*')
-            .eq('room_id', roomId)
-            .eq('channel', 'group_lobby')
-            .order('created_at', { ascending: true })
-            .then(({ data }) => (data as ChatMessage[]) || [])
-        );
+  const postAction = useCallback(
+    async (payload: Record<string, unknown>) => {
+      const authCtx = await getAuthContext();
+      const res = await fetch(`/api/room/${code}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...payload, ...authCtx }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Ошибка запроса');
       }
-
-      if (roomStatus !== 'lobby') {
-        queries.push(
-          supabase
-            .from('anonymous_messages')
-            .select('*')
-            .eq('room_id', roomId)
-            .in('channel', ['santa_to_target', 'target_to_santa'])
-            .or(`sender_participant_id.eq.${myPartId},recipient_participant_id.eq.${myPartId}`)
-            .order('created_at', { ascending: true })
-            .then(({ data }) => (data as ChatMessage[]) || [])
-        );
-      }
-
-      const chunks = await Promise.all(queries);
-      const merged = chunks.flat().sort((a, b) => a.created_at.localeCompare(b.created_at));
-      const uniqueMap = new Map<string, ChatMessage>();
-      for (const m of merged) {
-        uniqueMap.set(m.id, m);
-      }
-      setMessages(Array.from(uniqueMap.values()));
+      return data;
     },
-    []
+    [code, getAuthContext]
   );
 
-  const loadRoomData = useCallback(async () => {
-    if (!code) return;
-    setLoading(true);
+  const loadRoomData = useCallback(
+    async (silent = false) => {
+      if (!code) return;
+      if (!silent) setLoading(true);
 
-    const user = await resolveCurrentUser();
+      try {
+        const authCtx = await getAuthContext();
+        const res = await fetch(`/api/room/${code}/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(authCtx),
+        });
+        const data = await res.json();
 
-    if (user) {
-      setCurrentUserId(user.id);
-      setJoinName((prev) => prev || user.display_name);
-    }
+        if (!data.room) {
+          setRoom(null);
+          return;
+        }
 
-    const { data: roomData } = await supabase
-      .from('rooms')
-      .select('*')
-      .eq('invite_code', code)
-      .maybeSingle();
+        const typedRoom = data.room as Room;
+        setRoom(typedRoom);
+        setExchangeDate(typedRoom.exchange_date || null);
+        if (!silent) {
+          setDateInput(formatDateInputValue(typedRoom.exchange_date));
+        }
+        setSantasRevealed(Boolean(typedRoom.santas_revealed));
 
-    if (!roomData) {
-      setRoom(null);
-      setLoading(false);
-      return;
-    }
+        if (data.currentUser) {
+          setCurrentUserId(data.currentUser.id);
+          setJoinName((prev) => prev || data.currentUser.display_name);
+        }
 
-    const typedRoom = roomData as Room;
-    setRoom(typedRoom);
-    setExchangeDate(typedRoom.exchange_date || null);
-    setDateInput(formatDateInputValue(typedRoom.exchange_date));
-    setSantasRevealed(Boolean(typedRoom.santas_revealed));
+        setParticipants((data.participants as Participant[]) || []);
+        setServerTakenTargetIds((data.takenTargetIds as string[]) || []);
+        setOtherRooms((data.otherRooms as UserRoomOption[]) || []);
+        setMe((data.me as Participant) || null);
+        setTarget((data.target as Participant) || null);
+        setMySanta((data.mySanta as Participant) || null);
+        setMyWishlist((data.myWishlist as WishlistItem[]) || []);
+        setTargetWishlist((data.targetWishlist as WishlistItem[]) || []);
+        setMessages((data.messages as ChatMessage[]) || []);
 
-    const { data: parts } = await supabase
-      .from('participants')
-      .select('*')
-      .eq('room_id', typedRoom.id)
-      .order('created_at', { ascending: true });
-
-    const list = (parts as Participant[]) || [];
-    setParticipants(list);
-
-    const myPart = user ? list.find((p) => p.user_id === user.id) || null : null;
-    setMe(myPart);
-
-    if (user) {
-      const { data: myPartsAll } = await supabase
-        .from('participants')
-        .select('id, room_id')
-        .eq('user_id', user.id);
-
-      const roomIds = Array.from(
-        new Set((myPartsAll || []).map((p: any) => p.room_id).filter(Boolean))
-      );
-
-      if (roomIds.length > 0) {
-        const { data: roomsList } = await supabase
-          .from('rooms')
-          .select('*')
-          .in('id', roomIds)
-          .order('created_at', { ascending: false });
-
-        const options: UserRoomOption[] = [];
-        for (const r of (roomsList as Room[]) || []) {
-          const pMatch = (myPartsAll || []).find((p: any) => p.room_id === r.id);
-          if (pMatch) {
-            options.push({ room: r, participantId: pMatch.id });
+        if (!silent) {
+          const myPart = data.me as Participant | null;
+          if (typedRoom.status === 'lobby') {
+            setActiveSection('participants');
+          } else if (myPart && !myPart.target_participant_id) {
+            setActiveSection('wishlist');
           }
         }
-        setOtherRooms(options);
-      } else {
-        setOtherRooms([]);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    }
-
-    if (typedRoom.status === 'lobby') {
-      setActiveSection('participants');
-    } else if (myPart && !myPart.target_participant_id) {
-      setActiveSection('wishlist');
-    }
-
-    if (myPart) {
-      const { data: mineWish } = await supabase
-        .from('wishlist_items')
-        .select('*')
-        .eq('participant_id', myPart.id)
-        .order('created_at', { ascending: false });
-      setMyWishlist((mineWish as WishlistItem[]) || []);
-
-      const santaPart = list.find((p) => p.target_participant_id === myPart.id) || null;
-      setMySanta(santaPart);
-
-      if (myPart.target_participant_id) {
-        const targetPart = list.find((p) => p.id === myPart.target_participant_id) || null;
-        setTarget(targetPart);
-        if (targetPart) {
-          const { data: tWish } = await supabase
-            .from('wishlist_items')
-            .select('*')
-            .eq('participant_id', targetPart.id)
-            .order('created_at', { ascending: false });
-          setTargetWishlist((tWish as WishlistItem[]) || []);
-        }
-      } else {
-        setTarget(null);
-        setTargetWishlist([]);
-      }
-
-      await loadMessages(
-        typedRoom.id,
-        myPart.id,
-        typedRoom.status,
-        Boolean(typedRoom.allow_group_chat_after_draw)
-      );
-    }
-
-    setLoading(false);
-  }, [code, loadMessages, resolveCurrentUser]);
+    },
+    [code, getAuthContext]
+  );
 
   useEffect(() => {
-    loadRoomData();
+    loadRoomData(false);
   }, [loadRoomData]);
 
   useEffect(() => {
@@ -466,25 +339,11 @@ export default function RoomClient({ code }: { code: string }) {
 
   useEffect(() => {
     if (!room || !me) return;
-    const interval = setInterval(async () => {
-      loadMessages(room.id, me.id, room.status, Boolean(room.allow_group_chat_after_draw));
-
-      const { data: freshParts } = await supabase
-        .from('participants')
-        .select('*')
-        .eq('room_id', room.id)
-        .order('created_at', { ascending: true });
-
-      if (freshParts) {
-        const typedParts = freshParts as Participant[];
-        setParticipants(typedParts);
-        const updatedSanta =
-          typedParts.find((p) => p.target_participant_id === me.id) || null;
-        setMySanta(updatedSanta);
-      }
+    const interval = setInterval(() => {
+      loadRoomData(true);
     }, 5000);
     return () => clearInterval(interval);
-  }, [room, me, loadMessages]);
+  }, [room, me, loadRoomData]);
 
   useEffect(() => {
     if (!offlineCircleOpen || !revealedInPass) return;
@@ -494,6 +353,7 @@ export default function RoomClient({ code }: { code: string }) {
       setHideCountdown((prev) => {
         if (prev <= 1) {
           setRevealedInPass(false);
+          setPassTargetName(null);
           return AUTO_HIDE_SECONDS;
         }
         return prev - 1;
@@ -503,6 +363,7 @@ export default function RoomClient({ code }: { code: string }) {
     const handleVisibilityChange = () => {
       if (document.hidden) {
         setRevealedInPass(false);
+        setPassTargetName(null);
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -521,14 +382,11 @@ export default function RoomClient({ code }: { code: string }) {
     const nextValue = !Boolean(room.allow_group_chat_after_draw);
     setTogglingGroupChat(true);
     try {
-      const { error } = await supabase
-        .from('rooms')
-        .update({ allow_group_chat_after_draw: nextValue })
-        .eq('id', room.id);
-      if (error) throw error;
-
-      setRoom((prev) => (prev ? { ...prev, allow_group_chat_after_draw: nextValue } : prev));
-      await loadMessages(room.id, me.id, room.status, nextValue);
+      await postAction({
+        action: 'update_room',
+        allow_group_chat_after_draw: nextValue,
+      });
+      await loadRoomData(true);
     } catch (err: any) {
       alert('Ошибка переключения группового чата: ' + err.message);
     } finally {
@@ -567,7 +425,7 @@ export default function RoomClient({ code }: { code: string }) {
       if (error) throw error;
 
       setImportStatusMsg(`${t('importDone')} (+${candidates.length})`);
-      await loadRoomData();
+      await loadRoomData(true);
     } catch (err: any) {
       alert('Ошибка импорта вишлиста: ' + err.message);
     } finally {
@@ -583,7 +441,8 @@ export default function RoomClient({ code }: { code: string }) {
     setEditingDate(false);
 
     try {
-      await supabase.from('rooms').update({ exchange_date: isoValue }).eq('id', room.id);
+      await postAction({ action: 'update_room', exchange_date: isoValue });
+      await loadRoomData(true);
     } catch {
       // Игнорируем, если колонка ещё не создана в БД
     }
@@ -598,96 +457,29 @@ export default function RoomClient({ code }: { code: string }) {
     setSantasRevealed(nextState);
 
     try {
-      await supabase.from('rooms').update({ santas_revealed: nextState }).eq('id', room.id);
+      await postAction({ action: 'update_room', santas_revealed: nextState });
+      await loadRoomData(true);
     } catch {
       // Игнорируем, если колонка santas_revealed ещё не добавлена в БД
     }
   }
 
-  async function ensureUser(name: string) {
-    const deviceToken = getOrCreateDeviceToken();
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-
-    if (authUser) {
-      const { data: byAuth } = await supabase
-        .from('users')
-        .select('*')
-        .eq('auth_user_id', authUser.id)
-        .maybeSingle();
-
-      if (byAuth) {
-        setCurrentUserId(byAuth.id);
-        return byAuth;
-      }
-    }
-
-    let { data: user } = await supabase
-      .from('users')
-      .select('*')
-      .eq('device_token', deviceToken)
-      .maybeSingle();
-
-    if (!user) {
-      const insertPayload: Record<string, any> = {
-        device_token: deviceToken,
-        display_name: name.trim(),
-      };
-      if (authUser) {
-        insertPayload.auth_user_id = authUser.id;
-        insertPayload.email = authUser.email ?? null;
-      }
-
-      const { data: created, error } = await supabase
-        .from('users')
-        .insert(insertPayload)
-        .select()
-        .single();
-      if (error) throw error;
-      user = created;
-    } else if (authUser && !user.auth_user_id) {
-      const { data: linked } = await supabase
-        .from('users')
-        .update({
-          auth_user_id: authUser.id,
-          email: authUser.email ?? user.email,
-        })
-        .eq('id', user.id)
-        .select()
-        .single();
-      if (linked) user = linked;
-    }
-
-    setCurrentUserId(user.id);
-    return user;
-  }
-
   // Занятые получатели (для Варианта Б «Пары из жизни», чтобы двое не выбрали одного человека)
-  const takenTargetIds = new Set(
-    participants
-      .map((p) => p.target_participant_id)
-      .filter((id): id is string => Boolean(id))
-  );
+  const takenTargetIds = new Set(serverTakenTargetIds);
 
   async function handleSelfJoin(e: React.FormEvent) {
     e.preventDefault();
     if (!room || !joinName.trim()) return;
     setJoining(true);
     try {
-      const user = await ensureUser(joinName.trim());
-      const { error } = await supabase.from('participants').insert({
-        room_id: room.id,
-        user_id: user.id,
+      await postAction({
+        action: 'self_join',
         name: joinName.trim(),
-        pin_code: room.require_pin && joinPin.trim() ? joinPin.trim() : null,
-        is_claimed: true,
-        claimed_at: new Date().toISOString(),
+        pin: joinPin.trim(),
       });
-      if (error) throw error;
       setJoinPin('');
       setForceNewJoinInLobby(false);
-      await loadRoomData();
+      await loadRoomData(false);
     } catch (err: any) {
       alert('Ошибка входа: ' + err.message);
     } finally {
@@ -713,36 +505,23 @@ export default function RoomClient({ code }: { code: string }) {
         alert('Этого участника уже отметил другой игрок. Проверь свою бумажку.');
         return;
       }
-    } else if (candidate.pin_code && candidate.pin_code !== joinPin.trim()) {
-      alert('Неверный 4-значный ПИН-код!');
-      return;
     }
 
     setJoining(true);
     try {
-      const user = await ensureUser(candidate.name);
-      const updatePayload: Record<string, any> = {
-        user_id: user.id,
-        is_claimed: true,
-        claimed_at: new Date().toISOString(),
-      };
-
-      if (isSelfPick) {
-        updatePayload.target_participant_id = selectedPaperTargetId;
-      }
-
-      const { error } = await supabase
-        .from('participants')
-        .update(updatePayload)
-        .eq('id', candidate.id);
-      if (error) throw error;
+      await postAction({
+        action: 'claim',
+        participantId: candidate.id,
+        pin: joinPin.trim(),
+        paperTargetId: isSelfPick ? selectedPaperTargetId : null,
+      });
 
       setSelectedExistingId('');
       setSelectedPaperTargetId('');
       setJoinPin('');
-      await loadRoomData();
+      await loadRoomData(false);
     } catch (err: any) {
-      alert('Ошибка привязки профиля: ' + err.message);
+      alert(err.message || 'Ошибка привязки профиля');
     } finally {
       setJoining(false);
     }
@@ -759,15 +538,14 @@ export default function RoomClient({ code }: { code: string }) {
 
     setJoining(true);
     try {
-      const { error } = await supabase
-        .from('participants')
-        .update({ target_participant_id: selectedPaperTargetId })
-        .eq('id', me.id);
-      if (error) throw error;
+      await postAction({
+        action: 'confirm_paper_target',
+        paperTargetId: selectedPaperTargetId,
+      });
 
       setSelectedPaperTargetId('');
       setActiveSection('target');
-      await loadRoomData();
+      await loadRoomData(false);
     } catch (err: any) {
       alert('Ошибка сохранения пары: ' + err.message);
     } finally {
@@ -784,22 +562,11 @@ export default function RoomClient({ code }: { code: string }) {
 
     setResettingParticipantId(participant.id);
     try {
-      const resetPayload: Record<string, any> = {
-        user_id: null,
-        is_claimed: false,
-        claimed_at: null,
-      };
-      if (room.mode === 'custom_pairs' && room.custom_pairs_source === 'self_pick') {
-        resetPayload.target_participant_id = null;
-      }
-
-      const { error } = await supabase
-        .from('participants')
-        .update(resetPayload)
-        .eq('id', participant.id);
-
-      if (error) throw error;
-      await loadRoomData();
+      await postAction({
+        action: 'reset_claim',
+        participantId: participant.id,
+      });
+      await loadRoomData(true);
     } catch (err: any) {
       alert('Не удалось сбросить вход: ' + err.message);
     } finally {
@@ -810,55 +577,38 @@ export default function RoomClient({ code }: { code: string }) {
   async function handleAddParticipant(e: React.FormEvent) {
     e.preventDefault();
     if (!room || !newMemberName.trim()) return;
-    const { error } = await supabase.from('participants').insert({
-      room_id: room.id,
-      name: newMemberName.trim(),
-      pin_code: room.require_pin && newMemberPin.trim() ? newMemberPin.trim() : null,
-    });
-    if (error) {
-      alert('Ошибка добавления: ' + error.message);
-      return;
+    try {
+      await postAction({
+        action: 'add_participant',
+        name: newMemberName.trim(),
+        pin: newMemberPin.trim(),
+      });
+      setNewMemberName('');
+      setNewMemberPin('');
+      await loadRoomData(true);
+    } catch (err: any) {
+      alert('Ошибка добавления: ' + err.message);
     }
-    setNewMemberName('');
-    setNewMemberPin('');
-    await loadRoomData();
   }
 
   async function handleRemoveParticipant(id: string) {
-    await supabase.from('participants').delete().eq('id', id);
-    await loadRoomData();
+    try {
+      await postAction({ action: 'remove_participant', participantId: id });
+      await loadRoomData(true);
+    } catch (err: any) {
+      alert('Ошибка удаления: ' + err.message);
+    }
   }
 
   async function handleAddExclusion() {
     if (!exclFrom || !exclTo || exclFrom === exclTo) return;
-    const person = participants.find((p) => p.id === exclFrom);
-    if (!person) return;
-    const updated = Array.from(new Set([...(person.excluded_participant_ids || []), exclTo]));
-    await supabase
-      .from('participants')
-      .update({ excluded_participant_ids: updated })
-      .eq('id', exclFrom);
-    setExclFrom('');
-    setExclTo('');
-    await loadRoomData();
-  }
-
-  async function applyCycleToDb(cycle: string[], resetGiftStatus: boolean) {
-    const n = cycle.length;
-    for (let i = 0; i < n; i++) {
-      const giver = cycle[i];
-      const receiver = cycle[(i + 1) % n];
-      const payload: { target_participant_id: string; gift_status?: string } = {
-        target_participant_id: receiver,
-      };
-      if (resetGiftStatus) {
-        payload.gift_status = 'thinking';
-      }
-      const { error } = await supabase
-        .from('participants')
-        .update(payload)
-        .eq('id', giver);
-      if (error) throw error;
+    try {
+      await postAction({ action: 'add_exclusion', fromId: exclFrom, toId: exclTo });
+      setExclFrom('');
+      setExclTo('');
+      await loadRoomData(true);
+    } catch (err: any) {
+      alert('Ошибка добавления исключения: ' + err.message);
     }
   }
 
@@ -869,29 +619,23 @@ export default function RoomClient({ code }: { code: string }) {
       return;
     }
 
-    const cycle = buildValidCycle(participants);
-    if (!cycle) {
-      alert('Не удалось подобрать пары с такими исключениями — сними часть запретов.');
-      return;
-    }
-
     setAdminActionBusy(true);
     try {
-      await applyCycleToDb(cycle, false);
-      await supabase.from('rooms').update({ status: 'drawn' }).eq('id', room.id);
+      await postAction({ action: 'draw' });
       setPassIndex(0);
       setRevealedInPass(false);
+      setPassTargetName(null);
       setViewedInSession([]);
       setTargetRevealed(false);
       setSantasRevealed(false);
       setActiveSection('target');
-      await loadRoomData();
+      await loadRoomData(false);
 
       if (room.mode === 'offline_hybrid') {
         setOfflineCircleOpen(true);
       }
     } catch (err: any) {
-      alert('Ошибка жеребьёвки: ' + err.message);
+      alert(err.message || 'Ошибка жеребьёвки');
     } finally {
       setAdminActionBusy(false);
     }
@@ -907,24 +651,19 @@ export default function RoomClient({ code }: { code: string }) {
       return;
     }
 
-    const cycle = buildValidCycle(participants);
-    if (!cycle) {
-      alert('Не удалось подобрать пары с такими исключениями — сними часть запретов.');
-      return;
-    }
-
     setAdminActionBusy(true);
     try {
-      await applyCycleToDb(cycle, true);
+      await postAction({ action: 'reroll' });
       setPassIndex(0);
       setRevealedInPass(false);
+      setPassTargetName(null);
       setViewedInSession([]);
       setTargetRevealed(false);
       setSantasRevealed(false);
-      await loadRoomData();
+      await loadRoomData(false);
       alert(t('rerollSuccess'));
     } catch (err: any) {
-      alert('Ошибка пережеребьёвки: ' + err.message);
+      alert(err.message || 'Ошибка пережеребьёвки');
     } finally {
       setAdminActionBusy(false);
     }
@@ -934,76 +673,24 @@ export default function RoomClient({ code }: { code: string }) {
     e.preventDefault();
     if (!room || !lateMemberName.trim()) return;
 
-    const assignedEdges = participants.filter((p) => Boolean(p.target_participant_id));
-    if (assignedEdges.length < 3) {
-      alert('Сначала проведите основную жеребьёвку (минимум 3 участника).');
-      return;
-    }
-
     setAdminActionBusy(true);
     try {
-      const { data: inserted, error: insertErr } = await supabase
-        .from('participants')
-        .insert({
-          room_id: room.id,
-          name: lateMemberName.trim(),
-          pin_code: room.require_pin && lateMemberPin.trim() ? lateMemberPin.trim() : null,
-          gift_status: 'thinking',
-        })
-        .select()
-        .single();
-
-      if (insertErr || !inserted) {
-        throw insertErr || new Error('Не удалось создать участника');
-      }
-
-      const newId = inserted.id as string;
-      const newExcl = new Set<string>(inserted.excluded_participant_ids || []);
-
-      const shuffledEdges = [...assignedEdges];
-      for (let i = shuffledEdges.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffledEdges[i], shuffledEdges[j]] = [shuffledEdges[j], shuffledEdges[i]];
-      }
-
-      let spliced = false;
-      for (const giver of shuffledEdges) {
-        const receiverId = giver.target_participant_id!;
-        const giverExcl = new Set(giver.excluded_participant_ids || []);
-
-        const giverCanGiftNew = giver.id !== newId && !giverExcl.has(newId);
-        const newCanGiftReceiver = newId !== receiverId && !newExcl.has(receiverId);
-
-        if (giverCanGiftNew && newCanGiftReceiver) {
-          const { error: u1 } = await supabase
-            .from('participants')
-            .update({ target_participant_id: newId })
-            .eq('id', giver.id);
-          if (u1) throw u1;
-
-          const { error: u2 } = await supabase
-            .from('participants')
-            .update({ target_participant_id: receiverId })
-            .eq('id', newId);
-          if (u2) throw u2;
-
-          spliced = true;
-          break;
-        }
-      }
-
-      if (!spliced) {
-        await supabase.from('participants').delete().eq('id', newId);
-        alert(t('lateJoinNoSlot'));
-        return;
-      }
+      await postAction({
+        action: 'insert_late',
+        name: lateMemberName.trim(),
+        pin: lateMemberPin.trim(),
+      });
 
       setLateMemberName('');
       setLateMemberPin('');
-      await loadRoomData();
+      await loadRoomData(true);
       alert(t('lateJoinSuccess'));
     } catch (err: any) {
-      alert('Ошибка добавления опоздавшего: ' + err.message);
+      if (err.message === 'NO_SLOT') {
+        alert(t('lateJoinNoSlot'));
+      } else {
+        alert('Ошибка добавления опоздавшего: ' + err.message);
+      }
     } finally {
       setAdminActionBusy(false);
     }
@@ -1055,7 +742,7 @@ export default function RoomClient({ code }: { code: string }) {
     setWishUrl('');
     setWishImage(null);
     setWishMarketplace(null);
-    await loadRoomData();
+    await loadRoomData(true);
   }
 
   async function handleAddAvoidItem(e: React.FormEvent) {
@@ -1075,7 +762,7 @@ export default function RoomClient({ code }: { code: string }) {
       return;
     }
     setAvoidTitle('');
-    await loadRoomData();
+    await loadRoomData(true);
   }
 
   async function handleToggleReserveGift(item: WishlistItem) {
@@ -1108,21 +795,17 @@ export default function RoomClient({ code }: { code: string }) {
 
   async function handleDeleteWish(id: string) {
     await supabase.from('wishlist_items').delete().eq('id', id);
-    await loadRoomData();
+    await loadRoomData(true);
   }
 
   async function handleUpdateGiftStatus(status: string) {
     if (!me) return;
-    const { error } = await supabase
-      .from('participants')
-      .update({ gift_status: status })
-      .eq('id', me.id);
-
-    if (error) {
-      alert('Не удалось сохранить статус подарка: ' + error.message);
-      return;
+    try {
+      await postAction({ action: 'update_gift_status', status });
+      await loadRoomData(true);
+    } catch (err: any) {
+      alert('Не удалось сохранить статус подарка: ' + err.message);
     }
-    await loadRoomData();
   }
 
   async function handleSendMessage(textToSend?: string, forceGroupChannel = false) {
@@ -1137,34 +820,14 @@ export default function RoomClient({ code }: { code: string }) {
 
     setSendingMsg(true);
     try {
-      if (useGroup) {
-        const { error } = await supabase.from('anonymous_messages').insert({
-          room_id: room.id,
-          sender_participant_id: me.id,
-          recipient_participant_id: me.id,
-          channel: 'group_lobby',
-          body,
-        });
-        if (error) throw error;
-        if (!textToSend) setChatInput('');
-        await loadMessages(room.id, me.id, room.status, allowAfterDraw);
-        return;
-      }
-
-      const recipient = chatTab === 'to_target' ? target : mySanta;
-      const channel = chatTab === 'to_target' ? 'santa_to_target' : 'target_to_santa';
-      if (!recipient) return;
-
-      const { error } = await supabase.from('anonymous_messages').insert({
-        room_id: room.id,
-        sender_participant_id: me.id,
-        recipient_participant_id: recipient.id,
-        channel,
+      await postAction({
+        action: 'send_message',
         body,
+        forceGroupChannel: useGroup,
+        chatTab,
       });
-      if (error) throw error;
       if (!textToSend) setChatInput('');
-      await loadMessages(room.id, me.id, room.status, allowAfterDraw);
+      await loadRoomData(true);
     } catch (err: any) {
       alert('Ошибка отправки сообщения: ' + err.message);
     } finally {
@@ -1204,9 +867,6 @@ export default function RoomClient({ code }: { code: string }) {
   const groupChatActive = room.status === 'lobby' || allowGroupAfterDraw;
 
   const passPerson = participants[passIndex] || null;
-  const passTarget = passPerson?.target_participant_id
-    ? participants.find((p) => p.id === passPerson.target_participant_id) || null
-    : null;
   const unclaimedParticipants = participants.filter((p) => !p.is_claimed);
   const selectedCandidate =
     unclaimedParticipants.find((p) => p.id === selectedExistingId) || null;
@@ -1289,6 +949,7 @@ export default function RoomClient({ code }: { code: string }) {
 
     const goToNextUnviewedOrNext = () => {
       setRevealedInPass(false);
+      setPassTargetName(null);
       setShowQrForCurrent(false);
       setPassPinInput('');
 
@@ -1326,6 +987,7 @@ export default function RoomClient({ code }: { code: string }) {
               type="button"
               onClick={() => {
                 setRevealedInPass(false);
+                setPassTargetName(null);
                 setShowQrForCurrent(false);
                 setPassPinInput('');
                 setOfflineCircleOpen(false);
@@ -1377,7 +1039,7 @@ export default function RoomClient({ code }: { code: string }) {
 
             {!revealedInPass ? (
               <div className="space-y-3">
-                {passPerson.pin_code && (
+                {passPerson.has_pin && (
                   <input
                     type="password"
                     inputMode="numeric"
@@ -1391,16 +1053,26 @@ export default function RoomClient({ code }: { code: string }) {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    if (passPerson.pin_code && passPerson.pin_code !== passPinInput.trim()) {
-                      alert('Неверный ПИН-код');
-                      return;
+                  disabled={adminActionBusy}
+                  onClick={async () => {
+                    setAdminActionBusy(true);
+                    try {
+                      const data = await postAction({
+                        action: 'offline_reveal',
+                        participantId: passPerson.id,
+                        pin: passPinInput.trim(),
+                      });
+                      setPassTargetName(data.targetName || '—');
+                      setPassPinInput('');
+                      setRevealedInPass(true);
+                      setViewedInSession((prev) =>
+                        prev.includes(passPerson.id) ? prev : [...prev, passPerson.id]
+                      );
+                    } catch (err: any) {
+                      alert(err.message || 'Неверный ПИН-код');
+                    } finally {
+                      setAdminActionBusy(false);
                     }
-                    setPassPinInput('');
-                    setRevealedInPass(true);
-                    setViewedInSession((prev) =>
-                      prev.includes(passPerson.id) ? prev : [...prev, passPerson.id]
-                    );
                   }}
                   className="w-full bg-gradient-to-r from-[#D93829] to-[#E54637] text-white font-bold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition"
                 >
@@ -1428,7 +1100,7 @@ export default function RoomClient({ code }: { code: string }) {
                   <div>
                     <p className="text-xs font-semibold text-stone-500">{t('preparingFor')}</p>
                     <p className="text-2xl md:text-3xl font-extrabold text-[#D93829] mt-1">
-                      {passTarget ? passTarget.name : '—'}
+                      {passTargetName || '—'}
                     </p>
                   </div>
 
@@ -1470,6 +1142,7 @@ export default function RoomClient({ code }: { code: string }) {
                     type="button"
                     onClick={() => {
                       setRevealedInPass(false);
+                      setPassTargetName(null);
                       setShowQrForCurrent(false);
                       setPassPinInput('');
                       setPassIndex(idx);
@@ -1842,7 +1515,7 @@ export default function RoomClient({ code }: { code: string }) {
                     )}
 
                     {/* ПИН-код показываем только если он задан у выбранного участника */}
-                    {selectedCandidate?.pin_code && (
+                    {selectedCandidate?.has_pin && (
                       <div className="space-y-1.5">
                         <label className="block text-xs font-bold text-stone-700">
                           4-значный ПИН-код
@@ -2886,6 +2559,7 @@ export default function RoomClient({ code }: { code: string }) {
                       onClick={() => {
                         setPassIndex(0);
                         setRevealedInPass(false);
+                        setPassTargetName(null);
                         setViewedInSession([]);
                         setOfflineCircleOpen(true);
                       }}
@@ -2944,9 +2618,8 @@ export default function RoomClient({ code }: { code: string }) {
 
                         <button
                           type="button"
-                          disabled={revealPairs.length === 0}
                           onClick={handleToggleRevealAllSantas}
-                          className="bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-stone-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
+                          className="bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"
                         >
                           <PartyPopper className="w-3.5 h-3.5" />
                           <span>{santasRevealed ? t('hideAllBtn') : t('revealAllBtn')}</span>
